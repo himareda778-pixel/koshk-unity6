@@ -15,7 +15,6 @@
 //
 // If the assets already exist it does nothing, so it is safe on every open.
 
-using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -48,7 +47,8 @@ static class KioskProjectSetup
         var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(PipelinePath);
         if (asset == null)
         {
-            Directory.CreateDirectory(SettingsDir);
+            if (!AssetDatabase.IsValidFolder(SettingsDir))
+                AssetDatabase.CreateFolder("Assets", "Settings");
             var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
             AssetDatabase.CreateAsset(renderer, RendererPath);
             asset = UniversalRenderPipelineAsset.Create(renderer);
