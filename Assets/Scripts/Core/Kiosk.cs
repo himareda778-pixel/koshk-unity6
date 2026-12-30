@@ -148,7 +148,10 @@ namespace Koshk.Core
                 Add("cup" + i, "paper", CylinderAt(0.035f, 0.10f, 1.02f, 0.95f + i * 0.10f, 0.30f), Vec3.Zero);
 
             // price board on the back wall
-            Add("priceBoard", "menu", Face(0.95f, 0.70f, 1f, 1f, 1f), new Vec3(-0.34f, 1.70f, 0.985f));
+            // hung in front of the shelves rather than on the back wall: nothing may stand in front of a price board
+            Add("priceBoard", "menu", Face(0.95f, 0.70f, 1f, 1f, 1f), new Vec3(-0.30f, 1.52f, 0.70f));
+            Add("boardRodL", "steelDark", Box(new Vec3(0.02f, 0.42f, 0.02f), 0.004f, 2), new Vec3(-0.66f, 1.94f, 0.70f));
+            Add("boardRodR", "steelDark", Box(new Vec3(0.02f, 0.42f, 0.02f), 0.004f, 2), new Vec3(0.06f, 1.94f, 0.70f));
 
             // ---- outside
             Add("gas", "paintRed", Cylinder(0.13f, 0.55f, true), new Vec3(1.32f, 0f, -0.30f));
