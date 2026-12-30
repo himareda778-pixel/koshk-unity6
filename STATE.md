@@ -93,3 +93,24 @@ Known faults in the sent frame (fix in this order):
 - FastNoise2: C# noise port for structured variation between copies of a prop.
 - Effekseer: C# integration behind a switch, but the native plugin cannot be verified here; say so.
 - Material Maker: technique only, generated maps in code, name the equivalent graph per texture.
+
+## 22:27 — frame 3 sent (sha ce08000)
+79 parts, 17,833 verts, 16,958 tris, windingErrors 0. Interior stocked (shelves, tins, jars, tea corner,
+fryer with vat/basket/handle, three food trays, bread rack, fridge, till, cups, Arabic price board).
+Vertex-colour AO baked at generation (Ao.cs, 10 rays, strength 0.58, reach 0.45). Off-axis street camera.
+
+Open faults:
+1. Counter front dark bands top and bottom: suspected rounded-edge normal group swallowing part of the flat
+   face on a thin panel. Fix by excluding the edge ring from the face's smoothing group (or by building the
+   panel as a Face quad with a separate edge strip), then re-measure maxNormalError on that part.
+2. Pavement joints read as pale dots: replace the gap with a dark grout strip under the slabs.
+3. Still no people, no steam/smoke, no time-of-day system, no resolution/quality control UI, no Unity
+   adapter layer written yet (the project is still core + offline renderer only).
+
+## Next in order
+1. Unity adapter: Assets/Scripts/Unity/*.cs building GameObjects/Meshes from Koshk.Core, URP materials,
+   compile-checked against the real assemblies.
+2. Resolution/quality control (his explicit ask) + the cost table per setting.
+3. meshoptimizer-style simplifier + LOD chain in the core with before/after triangle counts.
+4. FastNoise2-style noise for structured variation between copies.
+5. Time-of-day and weather system from the GDD.
