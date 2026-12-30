@@ -73,3 +73,23 @@ Frame /downloads/frame-02.png shows it and is NOT to be sent. Three faults, in o
    roof/awning/sign as one silhouette from the street.
 4. No sign text yet: the board is blank. Arabic comes next (RTLTMPro in Unity, shaped text in the
    rasteriser), and the board must be built at positive scale.
+
+## 22:24 — kiosk frame sent (sha 1885ef9)
+29 parts, 10,980 verts, 8,518 tris, windingErrors 0. Arabic sign shaped with raqm into a 512x128 texture;
+the mirrored-text fault was the quad's u axis (camera looks along +Z so world +X is on the frame's left),
+fixed by flipping u, never by a negative scale. Rasteriser has: 1024 shadow map with 5x5 PCF, point lights,
+per-material tile size in metres, per-texture sizes, grout joints, distance haze.
+
+Known faults in the sent frame (fix in this order):
+1. Counter overhang shadow lands as a hard band that reads as a painted stripe: soften the PCF radius with
+   distance from the contact, and check the bias again.
+2. Steel worktop reads too dark: it is metallic 0.8 with a dark tint and no environment reflection, which
+   the rasteriser does not have. Either add a cheap sky probe or raise the tint.
+3. No ambient occlusion: corners do not darken. Add a screen-space-free AO term from the vertex colour.
+4. Walls behind are flat: they are unlit and carry only the normal map. Give the concrete a warmer tint.
+
+## Next: the dependency list from main (in this order, each behind a compile switch)
+- meshoptimizer: pure-C# simplifier + LOD chain in the core, report triangles before/after per object.
+- FastNoise2: C# noise port for structured variation between copies of a prop.
+- Effekseer: C# integration behind a switch, but the native plugin cannot be verified here; say so.
+- Material Maker: technique only, generated maps in code, name the equivalent graph per texture.
