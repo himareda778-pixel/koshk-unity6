@@ -52,61 +52,132 @@ namespace Koshk.Core
         {
             parts = new List<Part>();
 
-            // pavement: tiled slabs with real joints, so the ground is not a sweep
+            // ---- street
+            Add("subfloor", "groundDark", Box(new Vec3(24f, 0.06f, 24f), 0.004f), new Vec3(0f, -0.045f, 0f));
             Add("pavement", "concrete", Ground(24f, 40, 0.6f), Vec3.Zero);
-
-            // kerb along the street edge
             Add("kerb", "concrete", Box(new Vec3(6f, 0.14f, 0.26f), 0.012f), new Vec3(0f, 0.07f, -2.4f));
-
-            // counter body and worktop
-            Add("counter", "wood", Box(new Vec3(2.00f, 0.90f, 0.62f), 0.010f), new Vec3(0f, 0.45f, 0f));
-            Add("worktop", "steel", Box(new Vec3(2.10f, 0.05f, 0.72f), 0.006f), new Vec3(0f, 0.925f, 0f));
-
-            // front boards: separate boards, not a printed panel
-            for (int i = 0; i < 5; i++)
-                Add("board" + i, "woodDark", Box(new Vec3(0.365f, 0.86f, 0.022f), 0.008f, 3),
-                    new Vec3(-0.76f + i * 0.38f, 0.45f, -0.325f));
-
-            // walls and roof
-            Add("wallL", "paint", Box(new Vec3(0.05f, 2.10f, 1.50f), 0.008f), new Vec3(-1.02f, 1.05f, 0.30f));
-            Add("wallR", "paint", Box(new Vec3(0.05f, 2.10f, 1.50f), 0.008f), new Vec3(1.02f, 1.05f, 0.30f));
-            Add("wallB", "paint", Box(new Vec3(2.04f, 2.10f, 0.05f), 0.008f), new Vec3(0f, 1.05f, 1.02f));
-            Add("roof", "steel", Box(new Vec3(2.30f, 0.08f, 1.80f), 0.010f), new Vec3(0f, 2.14f, 0.20f));
-            // sign fascia on the front edge of the roof, not a plate floating above it
-            Add("sign", "paint", Box(new Vec3(2.30f, 0.32f, 0.06f), 0.010f), new Vec3(0f, 2.02f, -0.80f));
-            Add("signFace", "sign", Face(2.20f, 0.28f, 1f, 1f, 1f), new Vec3(0f, 2.02f, -0.832f));
-            // warm strip lights under the fascia: an evening stall is lit from inside, not by the sun
-            Add("lampL", "lamp", Box(new Vec3(0.62f, 0.05f, 0.10f), 0.006f, 3), new Vec3(-0.62f, 1.72f, -0.55f));
-            Add("lampR", "lamp", Box(new Vec3(0.62f, 0.05f, 0.10f), 0.006f, 3), new Vec3(0.62f, 1.72f, -0.55f));
-
-            // fryer on the worktop: a vat sunk into a steel body
-            Add("fryer", "steel", Box(new Vec3(0.46f, 0.30f, 0.38f), 0.010f), new Vec3(-0.58f, 1.10f, 0.02f));
-            Add("fryerVat", "steelDark", Box(new Vec3(0.34f, 0.10f, 0.28f), 0.008f), new Vec3(-0.58f, 1.24f, 0.02f));
-
-            // trays on the worktop
-            for (int i = 0; i < 2; i++)
-                Add("tray" + i, "steel", Box(new Vec3(0.40f, 0.035f, 0.30f), 0.006f), new Vec3(0.10f + i * 0.44f, 0.965f, -0.05f));
-
-            // pickle jars
-            var jar = Jar();
-            for (int i = 0; i < 3; i++)
-            {
-                var j = Jar();
-                Add("jar" + i, i == 1 ? "glassGreen" : "glass", j, new Vec3(0.30f + i * 0.20f, 1.02f, 0.24f));
-            }
-
-            // gas cylinder beside the counter
-            Add("gas", "paintRed", Cylinder(0.13f, 0.55f, true), new Vec3(1.32f, 0f, -0.30f));
-
-            // street walls so the horizon is not an empty line
             Add("wallBack", "concrete", Box(new Vec3(9.0f, 3.2f, 0.25f), 0.010f), new Vec3(0f, 1.6f, 3.4f));
             Add("wallSide", "concrete", Box(new Vec3(0.25f, 3.0f, 6.0f), 0.010f), new Vec3(3.6f, 1.5f, 0.6f));
+            Add("wallFar", "concrete", Box(new Vec3(0.25f, 3.4f, 7.0f), 0.010f), new Vec3(-4.2f, 1.7f, 0.4f));
 
-            // crates stacked at the side
-            Add("crate0", "wood", Box(new Vec3(0.50f, 0.50f, 0.50f), 0.010f, 6), new Vec3(-1.45f, 0.25f, -0.55f), 8f);
-            Add("crate1", "wood", Box(new Vec3(0.50f, 0.50f, 0.50f), 0.010f, 6), new Vec3(-1.48f, 0.76f, -0.52f), -6f);
+            // ---- the stall box
+            Add("counter", "paint", Box(new Vec3(2.00f, 0.90f, 0.62f), 0.010f), new Vec3(0f, 0.45f, 0f));
+            Add("worktop", "steel", Box(new Vec3(2.10f, 0.05f, 0.72f), 0.006f), new Vec3(0f, 0.925f, 0f));
 
+            // front: one painted material, with a kick plate and wear at the bottom where crates hit it
+            for (int i = 0; i < 5; i++)
+                Add("board" + i, "paint", Box(new Vec3(0.365f, 0.86f, 0.022f), 0.008f, 6),
+                    new Vec3(-0.76f + i * 0.38f, 0.45f, -0.325f));
+            Add("kick", "steelDark", Box(new Vec3(1.98f, 0.10f, 0.03f), 0.006f), new Vec3(0f, 0.06f, -0.332f));
+
+            // side walls with corner posts, so the opening is a frame rather than a hole
+            Add("wallL", "paint", Box(new Vec3(0.10f, 2.10f, 1.50f), 0.008f), new Vec3(-1.02f, 1.05f, 0.30f));
+            Add("wallR", "paint", Box(new Vec3(0.10f, 2.10f, 1.50f), 0.008f), new Vec3(1.02f, 1.05f, 0.30f));
+            Add("wallB", "paint", Box(new Vec3(2.04f, 2.10f, 0.05f), 0.008f), new Vec3(0f, 1.05f, 1.02f));
+            Add("postL", "steelDark", Box(new Vec3(0.07f, 2.10f, 0.07f), 0.006f), new Vec3(-1.00f, 1.05f, -0.44f));
+            Add("postR", "steelDark", Box(new Vec3(0.07f, 2.10f, 0.07f), 0.006f), new Vec3(1.00f, 1.05f, -0.44f));
+            Add("roof", "steel", Box(new Vec3(2.30f, 0.08f, 1.80f), 0.010f), new Vec3(0f, 2.14f, 0.20f));
+            Add("sign", "paint", Box(new Vec3(2.30f, 0.32f, 0.06f), 0.010f), new Vec3(0f, 2.02f, -0.80f));
+            Add("signFace", "sign", Face(2.20f, 0.28f, 1f, 1f, 1f), new Vec3(0f, 2.02f, -0.832f));
+
+            // warm strip lights: a kiosk at night is a pool of light, not a lit stage
+            Add("lampL", "lamp", Box(new Vec3(0.62f, 0.05f, 0.10f), 0.006f, 3), new Vec3(-0.72f, 1.86f, -0.55f));
+            Add("lampR", "lamp", Box(new Vec3(0.62f, 0.05f, 0.10f), 0.006f, 3), new Vec3(0.72f, 1.86f, -0.55f));
+
+            // ---- interior: the part he will look straight into
+            // back shelf with jars, tins and the tea corner
+            Add("shelfA", "steelDark", Box(new Vec3(1.90f, 0.03f, 0.28f), 0.006f), new Vec3(0f, 1.55f, 0.86f));
+            Add("shelfB", "steelDark", Box(new Vec3(1.90f, 0.03f, 0.28f), 0.006f), new Vec3(0f, 1.18f, 0.86f));
+            for (int i = 0; i < 6; i++)
+            {
+                Add("tin" + i, i % 2 == 0 ? "tinRed" : "tinGold",
+                    CylinderAt(0.045f, 0.13f, -0.80f + i * 0.32f, 1.57f, 0.86f), Vec3.Zero);
+            }
+            for (int i = 0; i < 4; i++)
+                Add("jarShelf" + i, i == 3 ? "glassGreen" : "glass",
+                    CylinderAt(0.048f, 0.19f, -0.72f + i * 0.42f, 1.20f, 0.86f), Vec3.Zero);
+
+            // tea corner: kettle and stacked glasses on the worktop
+            Add("kettle", "steel", CylinderAt(0.075f, 0.16f, -0.86f, 0.95f, 0.10f), Vec3.Zero);
+            for (int i = 0; i < 3; i++)
+                Add("glass" + i, "glass", CylinderAt(0.032f, 0.075f, -0.62f + i * 0.09f, 0.95f, -0.02f), Vec3.Zero);
+
+            // fryer: body, oil vat, basket, and a basket handle so it reads as a fryer
+            Add("fryer", "steelDark", Box(new Vec3(0.46f, 0.30f, 0.38f), 0.010f), new Vec3(-0.58f, 1.10f, 0.02f));
+            Add("fryerVat", "oil", Box(new Vec3(0.36f, 0.09f, 0.30f), 0.008f), new Vec3(-0.58f, 1.24f, 0.02f));
+            Add("fryerBasket", "steel", Box(new Vec3(0.30f, 0.10f, 0.24f), 0.006f), new Vec3(-0.58f, 1.30f, 0.02f));
+            Add("fryerHandle", "steel", Box(new Vec3(0.04f, 0.04f, 0.30f), 0.006f), new Vec3(-0.58f, 1.34f, -0.18f));
+
+            // trays with food, each one a different thing so the row is not a copy
+            Add("tray0", "steel", Box(new Vec3(0.42f, 0.035f, 0.30f), 0.006f), new Vec3(0.10f, 0.965f, -0.08f));
+            Add("tray1", "steel", Box(new Vec3(0.42f, 0.035f, 0.30f), 0.006f), new Vec3(0.56f, 0.965f, -0.08f));
+            Add("tray2", "steel", Box(new Vec3(0.42f, 0.035f, 0.30f), 0.006f), new Vec3(0.10f, 0.965f, 0.26f));
+            for (int i = 0; i < 3; i++)
+                Add("loaf" + i, "foodBread", Loaf(0.26f), new Vec3(0.02f + i * 0.09f, 0.99f, -0.08f), 62f + i * 7f);
+            Add("ful", "foodDark", Box(new Vec3(0.30f, 0.055f, 0.20f), 0.012f), new Vec3(0.56f, 0.99f, -0.08f));
+            for (int i = 0; i < 5; i++)
+                Add("tameya" + i, "foodFried", Sphere(0.032f), new Vec3(0.42f + (i % 3) * 0.07f, 1.00f, 0.20f + (i / 3) * 0.07f), 0f);
+            Add("salad", "foodGreen", Box(new Vec3(0.26f, 0.05f, 0.18f), 0.010f), new Vec3(0.14f, 0.99f, 0.26f));
+
+            // bread rack beside the counter
+            Add("rackPost0", "steelDark", Box(new Vec3(0.04f, 1.30f, 0.04f), 0.005f), new Vec3(-1.24f, 0.65f, 0.30f));
+            Add("rackPost1", "steelDark", Box(new Vec3(0.04f, 1.30f, 0.04f), 0.005f), new Vec3(-1.24f, 0.65f, 0.78f));
+            Add("rackShelf0", "steelDark", Box(new Vec3(0.42f, 0.025f, 0.46f), 0.005f), new Vec3(-1.24f, 0.62f, 0.54f));
+            Add("rackShelf1", "steelDark", Box(new Vec3(0.42f, 0.025f, 0.46f), 0.005f), new Vec3(-1.24f, 1.02f, 0.54f));
+            for (int i = 0; i < 4; i++)
+                Add("rackLoaf" + i, "foodBread", Loaf(0.24f), new Vec3(-1.30f + (i % 2) * 0.12f, 0.66f + (i / 2) * 0.40f, 0.40f), 88f);
+
+            // fridge, till and cups
+            Add("fridge", "paint", Box(new Vec3(0.52f, 1.30f, 0.55f), 0.010f), new Vec3(1.40f, 0.65f, 0.55f));
+            Add("fridgeDoor", "paint", Box(new Vec3(0.48f, 1.16f, 0.03f), 0.008f), new Vec3(1.40f, 0.66f, 0.27f));
+            Add("fridgeHandle", "steel", Box(new Vec3(0.03f, 0.34f, 0.03f), 0.005f), new Vec3(1.62f, 0.70f, 0.24f));
+            Add("till", "steelDark", Box(new Vec3(0.26f, 0.16f, 0.24f), 0.008f), new Vec3(0.86f, 1.03f, 0.18f));
+            Add("tillScreen", "screen", Face(0.20f, 0.12f, 1f, 1f, 1f), new Vec3(0.86f, 1.12f, 0.055f));
+            for (int i = 0; i < 4; i++)
+                Add("cup" + i, "paper", CylinderAt(0.035f, 0.10f, 1.02f, 0.95f + i * 0.10f, 0.30f), Vec3.Zero);
+
+            // price board on the back wall
+            Add("priceBoard", "menu", Face(0.72f, 0.52f, 1f, 1f, 1f), new Vec3(-0.30f, 1.74f, 0.985f));
+
+            // ---- outside
+            Add("gas", "paintRed", Cylinder(0.13f, 0.55f, true), new Vec3(1.32f, 0f, -0.30f));
+            Add("crate0", "wood", Box(new Vec3(0.50f, 0.50f, 0.50f), 0.010f, 6), new Vec3(-1.52f, 0.25f, -0.70f), 8f);
+            Add("crate1", "wood", Box(new Vec3(0.50f, 0.50f, 0.50f), 0.010f, 6), new Vec3(-1.55f, 0.76f, -0.66f), -6f);
+            Add("bin", "steelDark", CylinderAt(0.18f, 0.52f, 1.62f, 0f, -0.95f), Vec3.Zero);
+
+            Ao.Bake(parts, 0.58f, 0.45f);
             return parts;
+        }
+
+        static MeshData CylinderAt(float radius, float height, float x, float y, float z)
+        {
+            var m = Cylinder(radius, height, false);
+            m.Transform(new Vec3(x, y, z), 0f);
+            return m;
+        }
+
+        static MeshData Loaf(float length)
+        {
+            var path = new List<Vec3>();
+            for (int i = 0; i < 7; i++)
+            {
+                float t = i / 6f;
+                path.Add(new Vec3(0f, 0.028f + 0.012f * (float)Math.Sin(t * Math.PI), -length * 0.5f + length * t));
+            }
+            var rad = new List<float> { length * 0.10f, length * 0.15f, length * 0.17f, length * 0.17f, length * 0.16f, length * 0.14f, length * 0.09f };
+            var m = MeshBuilder.Sweep(path, rad, 14, 0.62f, 0.62f, 0.45f, 0.26f, t => 0.05f * (float)Math.Sin(t * 2.3f));
+            return Weld.Cleanup(Weld.Smooth(m, 40f));
+        }
+
+        static MeshData Sphere(float radius)
+        {
+            var profile = new List<Vec2>();
+            for (int i = 0; i <= 6; i++)
+            {
+                float a = (float)(Math.PI * i / 6.0);
+                profile.Add(new Vec2(radius * (float)Math.Sin(a) + 0.001f, radius * (float)(1 - Math.Cos(a))));
+            }
+            return Weld.Cleanup(Weld.Smooth(MeshBuilder.Lathe(profile, 12, 0.55f, 0.40f, 0.22f), 40f));
         }
 
         static MeshData Ground(float size, int tiles, float joint)
