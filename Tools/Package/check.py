@@ -81,6 +81,10 @@ else:
     urp = deps.get("com.unity.render-pipelines.universal", "")
     if urp and not urp.startswith("17."):
         fail(f"URP {urp} does not belong to the Unity 6 line (17.x)")
+    # the graphics packages ship in lockstep; a mismatched minor is a resolve error
+    for sib in ("com.unity.render-pipelines.core", "com.unity.shadergraph"):
+        if deps.get(sib) != urp:
+            fail(f"{sib} {deps.get(sib)} does not match URP {urp}")
     note(f"manifest: {len(deps)} dependencies, URP {urp}")
 
 # 5: editor version
