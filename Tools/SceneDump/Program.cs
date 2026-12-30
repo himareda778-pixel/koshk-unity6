@@ -42,12 +42,16 @@ static class Program
         sb.Append("{\"camera\":{\"pos\":[2.90,1.58,-5.60],\"target\":[-0.60,1.15,0.30],\"fovY\":34.5,\"width\":1280,\"height\":720},");
         sb.Append("\"sun\":{\"dir\":[-0.42,-0.72,0.55],\"color\":[1.0,0.93,0.80],\"intensity\":3.0},");
         sb.Append("\"sky\":{\"zenith\":[0.34,0.46,0.62],\"horizon\":[0.74,0.70,0.63],\"ground\":[0.16,0.15,0.14],\"intensity\":0.95,\"fog\":0.009},");
-        sb.Append("\"lamps\":[{\"pos\":[-0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":14.0,\"range\":0.9},{\"pos\":[0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":14.0,\"range\":0.9}],");
+        sb.Append("\"lamps\":[{\"pos\":[-0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1}],");
         sb.Append("\"materials\":{");
         sb.Append("\"wood\":").Append(Mat("/tmp/tex/wf/color.raw", "/tmp/tex/wf/normal.raw", "/tmp/tex/wf/rough.raw", 0.55f, 0f, 1f, "[1,1,1]")).Append(',');
         sb.Append("\"concrete\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 1.2f, 0f, 1f, "[0.28,0.27,0.25]", 0.6f)).Append(',');
         sb.Append("\"woodDark\":").Append(Mat("/tmp/tex/wood/color.raw", "/tmp/tex/wood/normal.raw", "/tmp/tex/wood/rough.raw", 0.9f, 0f, 1f, "[1,1,1]")).Append(',');
         sb.Append("\"groundDark\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 1.5f, 0f, 1f, "[0.10,0.10,0.10]")).Append(',');
+        sb.Append("\"paintGreen\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.75f, 0.08f, 1f, "[0.30,0.42,0.34]")).Append(',');
+        sb.Append("\"paintCream\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.75f, 0.05f, 1f, "[0.70,0.64,0.50]")).Append(',');
+        sb.Append("\"concrete2\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 1.4f, 0f, 1f, "[0.44,0.42,0.40]", 0f)).Append(',');
+        sb.Append("\"concrete3\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 1.1f, 0f, 1f, "[0.34,0.35,0.36]", 0f)).Append(',');
         sb.Append("\"steel\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.5f, 0.8f, 0.8f, "[0.72,0.74,0.78]")).Append(',');
         sb.Append("\"steelDark\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.35f, 0.7f, 0.9f, "[0.30,0.31,0.33]")).Append(',');
         sb.Append("\"paint\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.8f, 0.05f, 1.0f, "[0.62,0.56,0.42]")).Append(',');
@@ -80,6 +84,13 @@ static class Program
             bad += Weld.WindingErrors(parts[i].Mesh);
         }
         sb.Append("]}");
+        foreach (var pt in parts)
+        {
+            var m = pt.Mesh; float x0 = 9e9f, x1 = -9e9f, z0 = 9e9f, z1 = -9e9f, y0 = 9e9f, y1 = -9e9f;
+            foreach (var v in m.V) { if (v.x < x0) x0 = v.x; if (v.x > x1) x1 = v.x; if (v.y < y0) y0 = v.y; if (v.y > y1) y1 = v.y; if (v.z < z0) z0 = v.z; if (v.z > z1) z1 = v.z; }
+            if (z1 > -0.40f && z0 < -0.20f && y0 < 0.80f && y1 > 0.15f)
+                Console.WriteLine($"  front-of-counter: {pt.Name,-14} mat={pt.Mat,-12} x[{x0:0.00},{x1:0.00}] y[{y0:0.00},{y1:0.00}] z[{z0:0.00},{z1:0.00}]");
+        }
         System.IO.File.WriteAllText(outPath, sb.ToString());
         Console.WriteLine($"wrote {outPath}: parts={parts.Count} verts={verts} tris={tris} windingErrors={bad}");
         for (int i = 0; i < parts.Count; i++) { int e = Weld.WindingErrors(parts[i].Mesh); if (e > 0) Console.WriteLine($"  winding: {parts[i].Name} {e}/{parts[i].Mesh.TriangleCount}"); }

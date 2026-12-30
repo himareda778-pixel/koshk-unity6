@@ -28,17 +28,19 @@ namespace Koshk.Core
 
         /// <summary>A single quad with uv 0..1 across it, for a sign face or a poster: the one case where a
         /// texture must fit the surface exactly rather than tile at a real-world size.</summary>
-        static MeshData Face(float width, float height, float r, float g, float b)
+        static MeshData Face(float width, float height, float r, float g, float b, bool metreUv = false)
         {
             var m = new MeshData();
             var n = new Vec3(0, 0, -1);
             float hw = width * 0.5f, hh = height * 0.5f;
             // u runs 1 -> 0 as x goes -hw -> +hw: the camera looks along +Z, so world +X is on the left
             // of the frame, and getting this backwards is what makes an Arabic sign read mirrored
-            int a = m.AddVertex(new Vec3(-hw, -hh, 0), n, 1, 1, r, g, b);
-            int b2 = m.AddVertex(new Vec3(hw, -hh, 0), n, 0, 1, r, g, b);
-            int c = m.AddVertex(new Vec3(hw, hh, 0), n, 0, 0, r, g, b);
-            int d = m.AddVertex(new Vec3(-hw, hh, 0), n, 1, 0, r, g, b);
+            float u0 = metreUv ? -hw : 1f, u1 = metreUv ? hw : 0f;
+            float v0 = metreUv ? -hh : 1f, v1 = metreUv ? hh : 0f;
+            int a = m.AddVertex(new Vec3(-hw, -hh, 0), n, u0, v0, r, g, b);
+            int b2 = m.AddVertex(new Vec3(hw, -hh, 0), n, u1, v0, r, g, b);
+            int c = m.AddVertex(new Vec3(hw, hh, 0), n, u1, v1, r, g, b);
+            int d = m.AddVertex(new Vec3(-hw, hh, 0), n, u0, v1, r, g, b);
             m.AddQuad(a, d, c, b2);
             return m;
         }
@@ -56,28 +58,32 @@ namespace Koshk.Core
             Add("subfloor", "groundDark", Box(new Vec3(24f, 0.06f, 24f), 0.004f), new Vec3(0f, -0.045f, 0f));
             Add("pavement", "concrete", Ground(24f, 40, 0.6f), Vec3.Zero);
             Add("kerb", "concrete", Box(new Vec3(6f, 0.14f, 0.26f), 0.012f), new Vec3(0f, 0.07f, -2.4f));
-            Add("wallBack", "concrete", Box(new Vec3(9.0f, 3.2f, 0.25f), 0.010f), new Vec3(0f, 1.6f, 3.4f));
-            Add("wallSide", "concrete", Box(new Vec3(0.25f, 3.0f, 6.0f), 0.010f), new Vec3(3.6f, 1.5f, 0.6f));
+            Add("wallBack", "concrete2", Box(new Vec3(9.0f, 3.2f, 0.25f), 0.010f), new Vec3(0f, 1.6f, 3.4f));
+            Add("wallSide", "concrete3", Box(new Vec3(0.25f, 3.0f, 6.0f), 0.010f), new Vec3(3.6f, 1.5f, 0.6f));
             Add("wallFar", "concrete", Box(new Vec3(0.25f, 3.4f, 7.0f), 0.010f), new Vec3(-4.2f, 1.7f, 0.4f));
+            Add("plinthBack", "concrete3", Box(new Vec3(9.0f, 0.45f, 0.30f), 0.010f), new Vec3(0f, 0.22f, 3.36f));
+            Add("plinthSide", "concrete2", Box(new Vec3(0.30f, 0.45f, 6.0f), 0.010f), new Vec3(3.56f, 0.22f, 0.6f));
+            Add("downpipe", "steelDark", CylinderAt(0.045f, 2.6f, 3.42f, 0f, 1.9f), Vec3.Zero);
+            Add("cable", "steelDark", Box(new Vec3(8.6f, 0.022f, 0.022f), 0.004f, 2), new Vec3(0f, 2.62f, 3.24f));
 
             // ---- the stall box
-            Add("counter", "paint", Box(new Vec3(2.00f, 0.90f, 0.62f), 0.010f), new Vec3(0f, 0.45f, 0f));
+            Add("counter", "paintGreen", Box(new Vec3(2.00f, 0.90f, 0.62f), 0.010f), new Vec3(0f, 0.45f, 0f));
             Add("worktop", "steel", Box(new Vec3(2.10f, 0.05f, 0.72f), 0.006f), new Vec3(0f, 0.925f, 0f));
 
             // front: one painted material, with a kick plate and wear at the bottom where crates hit it
-            for (int i = 0; i < 5; i++)
-                Add("board" + i, "paint", Box(new Vec3(0.365f, 0.86f, 0.022f), 0.008f, 6),
-                    new Vec3(-0.76f + i * 0.38f, 0.45f, -0.325f));
+            Add("frontPanel", "paintGreen", Face(1.98f, 0.86f, 1f, 1f, 1f, true), new Vec3(0f, 0.45f, -0.335f));
+            Add("trimL", "steelDark", Box(new Vec3(0.03f, 0.88f, 0.03f), 0.006f), new Vec3(-0.99f, 0.45f, -0.330f));
+            Add("trimR", "steelDark", Box(new Vec3(0.03f, 0.88f, 0.03f), 0.006f), new Vec3(0.99f, 0.45f, -0.330f));
             Add("kick", "steelDark", Box(new Vec3(1.98f, 0.10f, 0.03f), 0.006f), new Vec3(0f, 0.06f, -0.332f));
 
             // side walls with corner posts, so the opening is a frame rather than a hole
-            Add("wallL", "paint", Box(new Vec3(0.10f, 2.10f, 1.50f), 0.008f), new Vec3(-1.02f, 1.05f, 0.30f));
-            Add("wallR", "paint", Box(new Vec3(0.10f, 2.10f, 1.50f), 0.008f), new Vec3(1.02f, 1.05f, 0.30f));
-            Add("wallB", "paint", Box(new Vec3(2.04f, 2.10f, 0.05f), 0.008f), new Vec3(0f, 1.05f, 1.02f));
+            Add("wallL", "paintGreen", Box(new Vec3(0.10f, 2.10f, 1.40f), 0.008f), new Vec3(-1.02f, 1.05f, 0.36f));
+            Add("wallR", "paintGreen", Box(new Vec3(0.10f, 2.10f, 1.40f), 0.008f), new Vec3(1.02f, 1.05f, 0.36f));
+            Add("wallB", "paintCream", Box(new Vec3(2.04f, 2.10f, 0.05f), 0.008f), new Vec3(0f, 1.05f, 1.02f));
             Add("postL", "steelDark", Box(new Vec3(0.07f, 2.10f, 0.07f), 0.006f), new Vec3(-1.00f, 1.05f, -0.44f));
             Add("postR", "steelDark", Box(new Vec3(0.07f, 2.10f, 0.07f), 0.006f), new Vec3(1.00f, 1.05f, -0.44f));
             Add("roof", "steel", Box(new Vec3(2.30f, 0.08f, 1.80f), 0.010f), new Vec3(0f, 2.14f, 0.20f));
-            Add("sign", "paint", Box(new Vec3(2.30f, 0.32f, 0.06f), 0.010f), new Vec3(0f, 2.02f, -0.80f));
+            Add("sign", "paintCream", Box(new Vec3(2.30f, 0.32f, 0.06f), 0.010f), new Vec3(0f, 2.02f, -0.80f));
             Add("signFace", "sign", Face(2.20f, 0.28f, 1f, 1f, 1f), new Vec3(0f, 2.02f, -0.832f));
 
             // warm strip lights: a kiosk at night is a pool of light, not a lit stage
@@ -109,9 +115,9 @@ namespace Koshk.Core
             Add("fryerHandle", "steel", Box(new Vec3(0.04f, 0.04f, 0.30f), 0.006f), new Vec3(-0.58f, 1.34f, -0.18f));
 
             // trays with food, each one a different thing so the row is not a copy
-            Add("tray0", "steel", Box(new Vec3(0.42f, 0.035f, 0.30f), 0.006f), new Vec3(0.10f, 0.965f, -0.08f));
-            Add("tray1", "steel", Box(new Vec3(0.42f, 0.035f, 0.30f), 0.006f), new Vec3(0.56f, 0.965f, -0.08f));
-            Add("tray2", "steel", Box(new Vec3(0.42f, 0.035f, 0.30f), 0.006f), new Vec3(0.10f, 0.965f, 0.26f));
+            Tray("tray0", 0.10f, -0.08f);
+            Tray("tray1", 0.56f, -0.08f);
+            Tray("tray2", 0.10f, 0.26f);
             for (int i = 0; i < 3; i++)
                 Add("loaf" + i, "foodBread", Loaf(0.26f), new Vec3(0.02f + i * 0.09f, 0.99f, -0.08f), 62f + i * 7f);
             Add("ful", "foodDark", Box(new Vec3(0.30f, 0.055f, 0.20f), 0.012f), new Vec3(0.56f, 0.99f, -0.08f));
@@ -128,16 +134,21 @@ namespace Koshk.Core
                 Add("rackLoaf" + i, "foodBread", Loaf(0.24f), new Vec3(-1.30f + (i % 2) * 0.12f, 0.66f + (i / 2) * 0.40f, 0.40f), 88f);
 
             // fridge, till and cups
-            Add("fridge", "paint", Box(new Vec3(0.52f, 1.30f, 0.55f), 0.010f), new Vec3(1.40f, 0.65f, 0.55f));
-            Add("fridgeDoor", "paint", Box(new Vec3(0.48f, 1.16f, 0.03f), 0.008f), new Vec3(1.40f, 0.66f, 0.27f));
-            Add("fridgeHandle", "steel", Box(new Vec3(0.03f, 0.34f, 0.03f), 0.005f), new Vec3(1.62f, 0.70f, 0.24f));
+            Add("fridge", "paintCream", Box(new Vec3(0.54f, 1.34f, 0.56f), 0.010f), new Vec3(1.42f, 0.67f, 0.56f));
+            Add("fridgeFrameT", "steelDark", Box(new Vec3(0.50f, 0.03f, 0.04f), 0.005f), new Vec3(1.42f, 1.30f, 0.275f));
+            Add("fridgeFrameB", "steelDark", Box(new Vec3(0.50f, 0.03f, 0.04f), 0.005f), new Vec3(1.42f, 0.06f, 0.275f));
+            Add("fridgeFrameL", "steelDark", Box(new Vec3(0.03f, 1.22f, 0.04f), 0.005f), new Vec3(1.18f, 0.68f, 0.275f));
+            Add("fridgeFrameR", "steelDark", Box(new Vec3(0.03f, 1.22f, 0.04f), 0.005f), new Vec3(1.66f, 0.68f, 0.275f));
+            Add("fridgeDoor", "paintCream", Box(new Vec3(0.46f, 1.18f, 0.02f), 0.006f), new Vec3(1.42f, 0.68f, 0.295f));
+            Add("fridgeHandle", "steel", Box(new Vec3(0.035f, 0.40f, 0.035f), 0.005f), new Vec3(1.62f, 0.72f, 0.255f));
+            Add("fridgeWin", "glass", Face(0.22f, 0.34f, 1f, 1f, 1f), new Vec3(1.30f, 0.86f, 0.288f));
             Add("till", "steelDark", Box(new Vec3(0.26f, 0.16f, 0.24f), 0.008f), new Vec3(0.86f, 1.03f, 0.18f));
             Add("tillScreen", "screen", Face(0.20f, 0.12f, 1f, 1f, 1f), new Vec3(0.86f, 1.12f, 0.055f));
             for (int i = 0; i < 4; i++)
                 Add("cup" + i, "paper", CylinderAt(0.035f, 0.10f, 1.02f, 0.95f + i * 0.10f, 0.30f), Vec3.Zero);
 
             // price board on the back wall
-            Add("priceBoard", "menu", Face(0.72f, 0.52f, 1f, 1f, 1f), new Vec3(-0.30f, 1.74f, 0.985f));
+            Add("priceBoard", "menu", Face(0.95f, 0.70f, 1f, 1f, 1f), new Vec3(-0.34f, 1.70f, 0.985f));
 
             // ---- outside
             Add("gas", "paintRed", Cylinder(0.13f, 0.55f, true), new Vec3(1.32f, 0f, -0.30f));
@@ -145,8 +156,17 @@ namespace Koshk.Core
             Add("crate1", "wood", Box(new Vec3(0.50f, 0.50f, 0.50f), 0.010f, 6), new Vec3(-1.55f, 0.76f, -0.66f), -6f);
             Add("bin", "steelDark", CylinderAt(0.18f, 0.52f, 1.62f, 0f, -0.95f), Vec3.Zero);
 
-            Ao.Bake(parts, 0.58f, 0.45f);
+            Ao.Bake(parts, 0.50f, 0.22f);
             return parts;
+        }
+
+        static void Tray(string name, float x, float z)
+        {
+            Add(name + "Base", "steel", Box(new Vec3(0.42f, 0.020f, 0.30f), 0.005f), new Vec3(x, 0.958f, z));
+            Add(name + "RimA", "steel", Box(new Vec3(0.42f, 0.030f, 0.020f), 0.005f), new Vec3(x, 0.975f, z - 0.14f));
+            Add(name + "RimB", "steel", Box(new Vec3(0.42f, 0.030f, 0.020f), 0.005f), new Vec3(x, 0.975f, z + 0.14f));
+            Add(name + "RimC", "steel", Box(new Vec3(0.020f, 0.030f, 0.30f), 0.005f), new Vec3(x - 0.20f, 0.975f, z));
+            Add(name + "RimD", "steel", Box(new Vec3(0.020f, 0.030f, 0.30f), 0.005f), new Vec3(x + 0.20f, 0.975f, z));
         }
 
         static MeshData CylinderAt(float radius, float height, float x, float y, float z)

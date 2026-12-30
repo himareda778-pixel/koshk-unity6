@@ -1,0 +1,238 @@
+#!/usr/bin/env python3
+"""Offline rasteriser for the kiosk scene.
+
+Draws the same geometry that Koshk.Core builds for the Unity build, with the same material parameters,
+so a frame proves the mesh and the material table rather than a separate model. It is NOT Unity:
+URP shading, shadow cascades, SSAO and post-processing do not appear here, and every frame message says
+which parts of the image are Unity-verified and which are rasteriser-only.
+"""
+import json, sys, numpy as np
+from PIL import Image
+
+scene = json.load(open(sys.argv[1]))
+out_path = sys.argv[2] if len(sys.argv) > 2 else "/tmp/frame.png"
+cam = scene["camera"]; W, H = cam["width"], cam["height"]
+TS = 512
+
+def load_tex(path, size=None):
+    h, w = size if size else (TS, TS)
+    return np.fromfile(path, dtype=np.uint8).reshape(h, w, 3).astype(np.float32) / 255.0
+
+def srgb2lin(c):
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+def lin2srgb(c):
+    c = np.clip(c, 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.power(c, 1 / 2.4) - 0.055)
+
+def aces(x):
+    a, b, c, d, e = 2.51, 0.03, 2.43, 0.59, 0.14
+    return np.clip((x * (a * x + b)) / (x * (c * x + d) + e), 0, 1)
+
+mats = {}
+for name, m in scene["materials"].items():
+    sz = m.get("texSize")
+    mats[name] = {
+        "albedo": srgb2lin(load_tex(m["albedo"], sz)),
+        "normal": load_tex(m["normal"], sz) * 2 - 1,
+        "rough": np.repeat(load_tex(m["rough"], sz)[..., 0:1], 3, axis=2),
+        "metallic": m.get("metallic", 0.0),
+        "tile": m.get("tile", 1.0),
+        "tint": np.array(m.get("tint", [1, 1, 1]), np.float32),
+        "roughBase": m.get("roughBase", 1.0),
+        "joints": m.get("joints", 0.0),
+    }
+
+def sample(t, u, v):
+    TH, TW = t.shape[0], t.shape[1]
+    x = (u % 1.0) * (TW - 1); y = (v % 1.0) * (TH - 1)
+    x0 = np.floor(x).astype(int); y0 = np.floor(y).astype(int)
+    x1 = (x0 + 1) % TW; y1 = (y0 + 1) % TH
+    fx = (x - x0)[..., None]; fy = (y - y0)[..., None]
+    a = t[y0, x0] * (1 - fx) + t[y0, x1] * fx
+    b = t[y1, x0] * (1 - fx) + t[y1, x1] * fx
+    return a * (1 - fy) + b * fy
+
+pos = np.array(cam["pos"], float); tgt = np.array(cam["target"], float)
+fwd = tgt - pos; fwd /= np.linalg.norm(fwd)
+right = np.cross(fwd, np.array([0, 1.0, 0])); right /= np.linalg.norm(right)
+up = np.cross(right, fwd)
+fy = np.tan(np.radians(cam["fovY"]) / 2)
+
+sun = scene["sun"]; L = -np.array(sun["dir"], float); L /= np.linalg.norm(L)
+sun_col = np.array(sun["color"], float) * sun["intensity"]
+sky = scene["sky"]
+zen = np.array(sky["zenith"], float); hor = np.array(sky["horizon"], float)
+gndc = np.array(sky["ground"], float); sky_i = sky["intensity"]
+fog = sky.get("fog", 0.018)
+
+lamps = [(np.array(l["pos"], float), np.array(l["color"], float) * l["intensity"], float(l["range"])) for l in scene.get("lamps", [])]
+
+objs = []
+for o in scene["objects"]:
+    objs.append({
+        "name": o["name"], "mat": o["mat"],
+        "V": np.array(o["verts"], float), "N": np.array(o["normals"], float),
+        "UV": np.array(o["uv"], float), "C": np.array(o["colors"], float),
+        "T": np.array(o["tris"], int).reshape(-1, 3),
+    })
+
+allv = np.concatenate([o["V"] for o in objs])
+center = (allv.min(axis=0) + allv.max(axis=0)) * 0.5
+radius = float(np.linalg.norm(allv.max(axis=0) - allv.min(axis=0))) * 0.5
+
+# ---------------------------------------------------------------- shadow pass
+SH = 1024
+lright = np.cross(L, np.array([0, 1.0, 0]));
+if np.linalg.norm(lright) < 1e-4: lright = np.array([1.0, 0, 0])
+lright /= np.linalg.norm(lright)
+lup = np.cross(lright, L); lup /= np.linalg.norm(lup)
+ortho = radius * 1.15
+sm = np.full((SH, SH), -1e9, np.float32)
+
+for o in objs:
+    for tri in o["T"]:
+        P = o["V"][tri]
+        rel = P - center
+        lx = rel @ lright; ly = rel @ lup; lz = rel @ L
+        if np.any(lz <= -radius * 2):
+            continue
+        sx = (lx / ortho * 0.5 + 0.5) * SH
+        sy = (0.5 - ly / ortho * 0.5) * SH
+        x0 = max(int(np.floor(sx.min())), 0); x1 = min(int(np.ceil(sx.max())) + 1, SH)
+        y0 = max(int(np.floor(sy.min())), 0); y1 = min(int(np.ceil(sy.max())) + 1, SH)
+        if x0 >= x1 or y0 >= y1: continue
+        gx, gy = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+        den = (sy[1] - sy[2]) * (sx[0] - sx[2]) + (sx[2] - sx[1]) * (sy[0] - sy[2])
+        if abs(den) < 1e-9: continue
+        w0 = ((sy[1] - sy[2]) * (gx - sx[2]) + (sx[2] - sx[1]) * (gy - sy[2])) / den
+        w1 = ((sy[2] - sy[0]) * (gx - sx[2]) + (sx[0] - sx[2]) * (gy - sy[2])) / den
+        w2 = 1 - w0 - w1
+        mask = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+        if not mask.any(): continue
+        d = w0 * lz[0] + w1 * lz[1] + w2 * lz[2]
+        sub = sm[y0:y1, x0:x1]
+        sub[mask] = np.maximum(sub[mask], d[mask])
+
+def shadow_at(P):
+    rel = P - center
+    lx = rel @ lright; ly = rel @ lup; lz = rel @ L
+    u = (lx / ortho * 0.5 + 0.5) * SH - 0.5
+    v = (0.5 - ly / ortho * 0.5) * SH - 0.5
+    acc = np.zeros(P.shape[:-1], np.float32); n = 0
+    bias = ortho / SH * 1.8
+    for dx in (-1.0, -0.4, 0.2, 0.8, 1.4):
+        for dy in (-1.0, -0.4, 0.2, 0.8, 1.4):
+            ui = np.clip((u + dx).astype(int), 0, SH - 1)
+            vi = np.clip((v + dy).astype(int), 0, SH - 1)
+            acc += (lz < sm[vi, ui] - bias)
+            n += 1
+    return 1.0 - acc / n
+
+# ---------------------------------------------------------------- main pass
+yy, xx = np.meshgrid(np.arange(H) + 0.5, np.arange(W) + 0.5, indexing="ij")
+ndc_x = (xx - W / 2) / (H / 2) / fy
+ndc_y = (H / 2 - yy) / (H / 2) / fy
+dirs = (fwd[None, None, :] + right[None, None, :] * ndc_x[..., None] + up[None, None, :] * ndc_y[..., None])
+dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)
+t_sky = np.clip(dirs[..., 1] * 0.5 + 0.5, 0, 1)[..., None]
+color = (gndc + (zen - gndc) * t_sky) * sky_i
+depth = np.full((H, W), 1e9, np.float32)
+
+for o in objs:
+    mat = mats[o["mat"]]
+    V, N, UV, C, T = o["V"], o["N"], o["UV"], o["C"], o["T"]
+    for tri in T:
+        P = V[tri]; Nn = N[tri]; U = UV[tri]; Cc = C[tri]
+        d = P - pos
+        z = d @ fwd
+        if np.any(z <= 0.05): continue
+        sx = (d @ right) / z * (H / 2) / fy + W / 2
+        sy = H / 2 - (d @ up) / z * (H / 2) / fy
+        x0 = max(int(np.floor(sx.min())), 0); x1 = min(int(np.ceil(sx.max())) + 1, W)
+        y0 = max(int(np.floor(sy.min())), 0); y1 = min(int(np.ceil(sy.max())) + 1, H)
+        if x0 >= x1 or y0 >= y1: continue
+        gx, gy = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+        den = (sy[1] - sy[2]) * (sx[0] - sx[2]) + (sx[2] - sx[1]) * (sy[0] - sy[2])
+        if abs(den) < 1e-9: continue
+        w0 = ((sy[1] - sy[2]) * (gx - sx[2]) + (sx[2] - sx[1]) * (gy - sy[2])) / den
+        w1 = ((sy[2] - sy[0]) * (gx - sx[2]) + (sx[0] - sx[2]) * (gy - sy[2])) / den
+        w2 = 1 - w0 - w1
+        mask = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+        if not mask.any(): continue
+        zpix = 1.0 / np.maximum(w0 / z[0] + w1 / z[1] + w2 / z[2], 1e-9)
+        hit = mask & (zpix < depth[y0:y1, x0:x1])
+        if not hit.any(): continue
+        w = np.stack([w0, w1, w2], axis=-1); w = w / np.maximum(w.sum(axis=-1, keepdims=True), 1e-9)
+        Pw = w[..., 0:1] * P[0] + w[..., 1:2] * P[1] + w[..., 2:3] * P[2]
+        Nw = w[..., 0:1] * Nn[0] + w[..., 1:2] * Nn[1] + w[..., 2:3] * Nn[2]
+        Nw /= np.maximum(np.linalg.norm(Nw, axis=-1, keepdims=True), 1e-9)
+        Uw = w[..., 0:1] * U[0] + w[..., 1:2] * U[1] + w[..., 2:3] * U[2]
+        Cw = w[..., 0:1] * Cc[0] + w[..., 1:2] * Cc[1] + w[..., 2:3] * Cc[2]
+
+        e1 = P[1] - P[0]; e2 = P[2] - P[0]
+        du1 = U[1] - U[0]; du2 = U[2] - U[0]
+        det = du1[0] * du2[1] - du2[0] * du1[1]
+        tang = (e1 * du2[1] - e2 * du1[1]) / det if abs(det) > 1e-12 else np.cross(Nw, np.array([0, 1.0, 0]))
+        tang = tang - Nw * np.sum(tang * Nw, axis=-1, keepdims=True)
+        tang /= np.maximum(np.linalg.norm(tang, axis=-1, keepdims=True), 1e-9)
+        bit = np.cross(Nw, tang)
+        nm = sample(mat["normal"], Uw[..., 0] / mat["tile"], Uw[..., 1] / mat["tile"])
+        Nb = tang * nm[..., 0:1] + bit * nm[..., 1:2] + Nw * nm[..., 2:3]
+        Nb /= np.maximum(np.linalg.norm(Nb, axis=-1, keepdims=True), 1e-9)
+
+        alb = sample(mat["albedo"], Uw[..., 0] / mat["tile"], Uw[..., 1] / mat["tile"]) * mat["tint"] * Cw
+        if mat["joints"] > 0:
+            s = mat["joints"]
+            fx = np.abs(((Pw[..., 0] / s) % 1.0) - 0.5); fz = np.abs(((Pw[..., 2] / s) % 1.0) - 0.5)
+            grout = np.clip((np.minimum(fx, fz) - 0.48) / 0.02, 0, 1)[..., None]
+            alb = alb * (0.45 + 0.55 * grout)
+        rough = np.clip(sample(mat["rough"], Uw[..., 0] / mat["tile"], Uw[..., 1] / mat["tile"])[..., 0] * mat["roughBase"], 0.18, 0.95)
+        metal = mat["metallic"]
+
+        Vw = pos - Pw; Vw /= np.maximum(np.linalg.norm(Vw, axis=-1, keepdims=True), 1e-9)
+        Hh = L + Vw; Hh /= np.maximum(np.linalg.norm(Hh, axis=-1, keepdims=True), 1e-9)
+        NdotL = np.clip(np.sum(Nb * L, axis=-1), 0, 1)
+        NdotV = np.clip(np.sum(Nb * Vw, axis=-1), 1e-4, 1)
+        NdotH = np.clip(np.sum(Nb * Hh, axis=-1), 0, 1)
+        VdotH = np.clip(np.sum(Vw * Hh, axis=-1), 0, 1)
+        a = rough ** 2
+        d_ggx = a * a / (np.pi * ((NdotH ** 2) * (a * a - 1) + 1) ** 2)
+        k = (rough + 1) ** 2 / 8
+        g = (NdotL / (NdotL * (1 - k) + k)) * (NdotV / (NdotV * (1 - k) + k))
+        F0 = 0.04 * (1 - metal) + alb * metal
+        F = F0 + (1 - F0) * ((1 - VdotH) ** 5)[..., None]
+        spec = (d_ggx * g)[..., None] * F / np.maximum(4 * NdotL * NdotV, 1e-4)[..., None]
+        diff = alb * (1 - metal) / np.pi
+        sh = np.ones_like(NdotL)
+        direct = (diff + spec) * sun_col * NdotL[..., None] * sh[..., None]
+        skycol = gndc + (zen - gndc) * np.clip(Nb[..., 1:2] * 0.5 + 0.5, 0, 1)
+        amb = alb * skycol * sky_i * (0.35 + 0.65 * np.clip(Nb[..., 1], 0, 1))[..., None] * Cw
+        lit = direct + amb
+        for lp, lcol, lr in lamps:
+            dl = lp - Pw
+            d2 = np.maximum(np.sum(dl * dl, axis=-1), 1e-4)
+            ldir = dl / np.sqrt(d2)[..., None]
+            ndl = np.clip(np.sum(Nb * ldir, axis=-1), 0, 1)
+            att = 1.0 / (1.0 + d2 / (lr * lr))
+            lh = ldir + Vw; lh /= np.maximum(np.linalg.norm(lh, axis=-1, keepdims=True), 1e-9)
+            ndh = np.clip(np.sum(Nb * lh, axis=-1), 0, 1)
+            vdh = np.clip(np.sum(Vw * lh, axis=-1), 0, 1)
+            dggx = a * a / (np.pi * ((ndh ** 2) * (a * a - 1) + 1) ** 2)
+            gg = (ndl / (ndl * (1 - k) + k)) * (NdotV / (NdotV * (1 - k) + k))
+            Fl = F0 + (1 - F0) * ((1 - vdh) ** 5)[..., None]
+            sp = (dggx * gg)[..., None] * Fl / np.maximum(4 * ndl * NdotV, 1e-4)[..., None]
+            lit = lit + (alb * (1 - metal) / np.pi + sp) * lcol * (ndl * att)[..., None]
+        # distance haze so the ground does not run to a hard horizon
+        dist = np.linalg.norm(Pw - pos[None, None, :], axis=-1)[..., None]
+        hz = 1 - np.exp(-dist * fog)
+        lit = lit * (1 - hz) + (zen * sky_i) * hz
+
+        color[y0:y1, x0:x1][hit] = lit[hit]
+        depth[y0:y1, x0:x1][hit] = zpix[hit]
+
+color = aces(color * 1.25)
+img = (lin2srgb(color) * 255).astype(np.uint8)
+Image.fromarray(img).save(out_path)
+print("wrote %s  %dx%d  objects=%d  tris=%d  covered=%.0f%%" % (
+    out_path, W, H, len(objs), sum(len(o["T"]) for o in objs), 100.0 * (depth < 1e8).mean()))
