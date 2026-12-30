@@ -56,3 +56,20 @@ Acceptance for the next run (all three printed by Tools/SelfTest on every mesh):
 - windingErrors = 0 with FixWinding returning 0
 - seamJump = 0.00 deg on surfaces meant to read smooth
 - chamfer/pixel ratio: edge mm x 0.277 px/mm at 4 m must be >= 2 px (>= 7 mm)
+
+## 22:07 — kiosk geometry exists, frame not presentable yet
+Built: `Assets/Scripts/Core/Kiosk.cs` (pavement slabs with joints, kerb, counter, worktop, 5 front boards,
+2 side walls, back wall, roof, awning, sign board, fryer + vat, 2 trays, 3 jars, gas cylinder, 2 crates).
+25 parts, 10,680 verts, 8,260 tris. Rasteriser now has a real shadow map (1024^2, 5x5 PCF), metre-based UV
+tiling driven by a per-material tile size, grout lines on the pavement, and distance haze.
+
+Frame /downloads/frame-02.png shows it and is NOT to be sent. Three faults, in order:
+1. Shadow acne: the whole scene sits in its own shadow (bias too small). Fix the bias in `shadow_at`:
+   scale it with the light-space texel and the surface slope, and test the crate alone first.
+2. Winding: 64 triangles still report winding errors (the pavement fix took it from 3264 to 64). Find
+   which part, it is a quad order in Kiosk.cs, and the number must be 0 before any frame is sent.
+3. Composition: camera at 4.2 m with a 2.3 m kiosk fills the frame; the roof, awning and sign read as
+   separate floating plates from below. Pull back to about 5.5 m, drop the camera to 1.55 m, and check the
+   roof/awning/sign as one silhouette from the street.
+4. No sign text yet: the board is blank. Arabic comes next (RTLTMPro in Unity, shaped text in the
+   rasteriser), and the board must be built at positive scale.

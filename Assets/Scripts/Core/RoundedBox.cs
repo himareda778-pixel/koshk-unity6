@@ -53,7 +53,11 @@ namespace Koshk.Core
                         Vec3 clamped = new Vec3(Clamp(q.x, -inner.x, inner.x), Clamp(q.y, -inner.y, inner.y), Clamp(q.z, -inner.z, inner.z));
                         Vec3 d = q - clamped;
                         Vec3 dir = d.Length > 1e-6f ? d.Normalized : n;
-                        m.AddVertex(clamped + dir * edge, dir, t[j], t[i], r, g, b);
+                        // UVs in metres from the world position on the face, so a 0.5 m face and a
+                        // 2 m face show the same texture density; the material's tile size divides it
+                        float uu = f[0] == 0 ? q.z : q.x;
+                        float vv = f[0] == 0 ? q.y : (f[0] == 1 ? q.z : q.y);
+                        m.AddVertex(clamped + dir * edge, dir, uu, vv, r, g, b);
                     }
                 for (int i = 0; i < grid; i++)
                     for (int j = 0; j < grid; j++)

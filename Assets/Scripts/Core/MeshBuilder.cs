@@ -33,7 +33,7 @@ namespace Koshk.Core
                     float ca = (float)Math.Cos(a), sa = (float)Math.Sin(a);
                     var pos = new Vec3(p.x * ca, p.y, p.x * sa);
                     var n = new Vec3(nrm.x * ca, nrm.y, nrm.x * sa).Normalized;
-                    m.AddVertex(pos, n, (float)j / segments, (float)i / (rows - 1), r, g, b);
+                    m.AddVertex(pos, n, (float)j / segments * 6.2831853f * Math.Max(0.001f, p.x), p.y, r, g, b);
                 }
             }
             for (int i = 0; i < rows - 1; i++)
@@ -75,7 +75,7 @@ namespace Koshk.Core
                     float rad = radius[i] * (noise == null ? 1f : 1f + noise(t * 6f + j * 0.7f));
                     Vec3 off = right * (ca * rad) + up * (sa * rad * flatten);
                     Vec3 n = (right * ca + up * (sa / Math.Max(0.05f, flatten))).Normalized;
-                    m.AddVertex(path[i] + off, n, (float)j / segments, t, r, g, b);
+                    m.AddVertex(path[i] + off, n, (float)j / segments * 6.2831853f * Math.Max(0.001f, rad), path[i].z, r, g, b);
                 }
             }
             for (int i = 0; i < rows - 1; i++)

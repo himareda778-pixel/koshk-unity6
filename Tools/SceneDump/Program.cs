@@ -9,11 +9,10 @@ static class Program
     static void Vec(StringBuilder sb, Vec3 v)
     { sb.Append('['); Num(sb, v.x); sb.Append(','); Num(sb, v.y); sb.Append(','); Num(sb, v.z); sb.Append(']'); }
 
-    static void Object(StringBuilder sb, string name, string mat, MeshData m, float uvScale)
+    static void Object(StringBuilder sb, Kiosk.Part p)
     {
-        sb.Append("{\"name\":\"").Append(name).Append("\",\"mat\":\"").Append(mat).Append("\",\"uvScale\":");
-        Num(sb, uvScale);
-        sb.Append(",\"verts\":[");
+        MeshData m = p.Mesh;
+        sb.Append("{\"name\":\"").Append(p.Name).Append("\",\"mat\":\"").Append(p.Mat).Append("\",\"verts\":[");
         for (int i = 0; i < m.V.Count; i++) { if (i > 0) sb.Append(','); Vec(sb, m.V[i]); }
         sb.Append("],\"normals\":[");
         for (int i = 0; i < m.N.Count; i++) { if (i > 0) sb.Append(','); Vec(sb, m.N[i]); }
@@ -26,45 +25,46 @@ static class Program
         sb.Append("]}");
     }
 
-    static MeshData Ground(float size, int tiles)
+    static string Mat(string albedo, string normal, string rough, float tile, float metallic, float roughBase, string tint, float joints = 0f)
     {
-        // tiled so tiles behind the camera can be rejected one by one, and so the uv tiling is real
-        var m = new MeshData();
-        var n = new Vec3(0, 1, 0);
-        float h = size * 0.5f, step = size / tiles;
-        for (int i = 0; i < tiles; i++)
-            for (int j = 0; j < tiles; j++)
-            {
-                float x0 = -h + i * step, x1 = x0 + step, z0 = -h + j * step, z1 = z0 + step;
-                int a = m.AddVertex(new Vec3(x0, 0, z0), n, (float)i / tiles, (float)j / tiles, 1, 1, 1);
-                int b = m.AddVertex(new Vec3(x1, 0, z0), n, (float)(i + 1) / tiles, (float)j / tiles, 1, 1, 1);
-                int c = m.AddVertex(new Vec3(x1, 0, z1), n, (float)(i + 1) / tiles, (float)(j + 1) / tiles, 1, 1, 1);
-                int d = m.AddVertex(new Vec3(x0, 0, z1), n, (float)i / tiles, (float)(j + 1) / tiles, 1, 1, 1);
-                m.AddQuad(a, b, c, d);
-            }
-        return m;
+        return "{\"albedo\":\"" + albedo + "\",\"normal\":\"" + normal + "\",\"rough\":\"" + rough +
+               "\",\"tile\":" + tile.ToString(CultureInfo.InvariantCulture) +
+               ",\"metallic\":" + metallic.ToString(CultureInfo.InvariantCulture) +
+               ",\"roughBase\":" + roughBase.ToString(CultureInfo.InvariantCulture) +
+               ",\"joints\":" + joints.ToString(CultureInfo.InvariantCulture) +
+               ",\"tint\":" + tint + "}";
     }
 
     static void Main(string[] args)
     {
         string outPath = args.Length > 0 ? args[0] : "/tmp/scene.json";
         var sb = new StringBuilder();
-        sb.Append("{\"camera\":{\"pos\":[0,1.60,-4.0],\"target\":[0,0.55,0.0],\"fovY\":34.5,\"width\":1280,\"height\":720},");
-        sb.Append("\"sun\":{\"dir\":[-0.35,-0.78,0.52],\"color\":[1.0,0.94,0.82],\"intensity\":3.1},");
-        sb.Append("\"sky\":{\"zenith\":[0.36,0.50,0.66],\"horizon\":[0.72,0.70,0.66],\"ground\":[0.20,0.18,0.16],\"intensity\":0.55},");
+        sb.Append("{\"camera\":{\"pos\":[0.35,1.62,-4.20],\"target\":[0.0,1.15,0.0],\"fovY\":34.5,\"width\":1280,\"height\":720},");
+        sb.Append("\"sun\":{\"dir\":[-0.42,-0.72,0.55],\"color\":[1.0,0.93,0.80],\"intensity\":2.6},");
+        sb.Append("\"sky\":{\"zenith\":[0.34,0.46,0.62],\"horizon\":[0.74,0.70,0.63],\"ground\":[0.16,0.15,0.14],\"intensity\":1.35,\"fog\":0.020},");
         sb.Append("\"materials\":{");
-        sb.Append("\"wood\":{\"albedo\":\"/tmp/tex/wf/color.raw\",\"normal\":\"/tmp/tex/wf/normal.raw\",\"rough\":\"/tmp/tex/wf/rough.raw\",\"metallic\":0.0,\"roughBase\":0.55,\"smoothness\":0.45},");
-        sb.Append("\"concrete\":{\"albedo\":\"/tmp/tex/conc/color.raw\",\"normal\":\"/tmp/tex/conc/normal.raw\",\"rough\":\"/tmp/tex/conc/rough.raw\",\"metallic\":0.0,\"roughBase\":0.62,\"smoothness\":0.38}");
+        sb.Append("\"wood\":").Append(Mat("/tmp/tex/wf/color.raw", "/tmp/tex/wf/normal.raw", "/tmp/tex/wf/rough.raw", 0.55f, 0f, 1f, "[1,1,1]")).Append(',');
+        sb.Append("\"concrete\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 1.2f, 0f, 1f, "[0.52,0.52,0.53]", 0.6f)).Append(',');
+        sb.Append("\"steel\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.5f, 0.8f, 0.8f, "[0.72,0.74,0.78]")).Append(',');
+        sb.Append("\"steelDark\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.35f, 0.7f, 0.9f, "[0.30,0.31,0.33]")).Append(',');
+        sb.Append("\"paint\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.9f, 0.05f, 1.0f, "[0.80,0.74,0.58]")).Append(',');
+        sb.Append("\"paintRed\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.6f, 0.1f, 1.0f, "[0.62,0.20,0.15]")).Append(',');
+        sb.Append("\"glass\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.3f, 0.0f, 0.35f, "[0.50,0.65,0.55]")).Append(',');
+        sb.Append("\"glassGreen\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.3f, 0.0f, 0.35f, "[0.35,0.50,0.32]"));
         sb.Append("},\"objects\":[");
-        var crate = Boxes.RoundedBox(new Vec3(0.5f, 0.5f, 0.5f), 0.010f, 6, 0.72f, 0.62f, 0.52f);
-        crate = Weld.Smooth(crate, 40f);
-        for (int i = 0; i < crate.V.Count; i++) crate.V[i] = crate.V[i] + new Vec3(0f, 0.25f, 0f);
-        crate.ApplyHeightAo(0f, 0.5f, 0.35f);
-        Object(sb, "crate", "wood", crate, 1.4f);
-        sb.Append(',');
-        Object(sb, "ground", "concrete", Ground(40f, 24), 9f);
+
+        var parts = Kiosk.Build();
+        int tris = 0, verts = 0, bad = 0;
+        for (int i = 0; i < parts.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            Object(sb, parts[i]);
+            tris += parts[i].Mesh.TriangleCount;
+            verts += parts[i].Mesh.VertexCount;
+            bad += Weld.WindingErrors(parts[i].Mesh);
+        }
         sb.Append("]}");
         System.IO.File.WriteAllText(outPath, sb.ToString());
-        Console.WriteLine($"wrote {outPath} crate verts={crate.VertexCount} tris={crate.TriangleCount} windingErrors={Weld.WindingErrors(crate)} outward={Weld.OutwardFraction(crate):0.00} maxNormalError={Weld.MaxNormalError(crate):0.0}deg");
+        Console.WriteLine($"wrote {outPath}: parts={parts.Count} verts={verts} tris={tris} windingErrors={bad}");
     }
 }

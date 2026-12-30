@@ -45,6 +45,21 @@ namespace Koshk.Core
 
         /// <summary>Vertex colour as a cheap AO/grime term: darken by height above the floor and by
         /// how enclosed the point is. Runtime scenes cannot bake a lightmap, so this is the AO.</summary>
+        /// <summary>Moves and turns the mesh in place. Yaw only: everything in this scene is placed on
+        /// the ground plane, and a full matrix would invite the negative scales that mirror text.</summary>
+        public void Transform(Vec3 translate, float yawDegrees)
+        {
+            float a = yawDegrees * 0.0174532925f;
+            float c = (float)System.Math.Cos(a), s = (float)System.Math.Sin(a);
+            for (int i = 0; i < V.Count; i++)
+            {
+                Vec3 p = V[i];
+                V[i] = new Vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c) + translate;
+                Vec3 n = N[i];
+                N[i] = new Vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
+            }
+        }
+
         public void ApplyHeightAo(float floorY, float topY, float strength)
         {
             for (int i = 0; i < V.Count; i++)
