@@ -1,0 +1,58 @@
+# Koshk — build state (updated 2026-12-30 20:26 EET)
+
+## Decision: no Unity licence, so the loop is
+1. Geometry, materials and systems are written as **pure C#** in `Assets/Scripts/Core/` with no UnityEngine
+   dependency. The Unity build consumes the same code through a thin adapter.
+2. `Tools/SelfTest` compiles and runs that core under .NET 8 and prints measured numbers.
+3. The same core dumps the scene to JSON; `Tools/Raster/` (numpy) rasterises it to PNG frames.
+   A frame therefore proves the mesh the Unity build will produce, not a separate model.
+4. The Unity side is compile-checked against the real Unity 6000.7.1f1 assemblies
+   (`Tools/compile-check.sh`) but cannot be run: Unity Personal needs an interactive Hub sign-in.
+
+## Toolchain on this box
+- Unity 6000.7.1f1 Linux editor archive downloaded (4.17 GB); `Editor/Data/Managed` extracted to
+  `/tmp/unity/` (ephemeral). 88 UnityEngine module dlls + UnityEditor modules available.
+- .NET 8 SDK at `/tmp/dotnet` (ephemeral). Roslyn at `/tmp/dotnet/sdk/8.0.428/Roslyn/bincore/csc.dll`.
+- `/workspace` has a 1 GB budget, so the editor and tarball live in `/tmp` (lost on rebuild; re-fetch is ~30 s).
+- Box: 1992 MB RAM, 1 core, no swap, no GPU. No background jobs survive a bash call, so any long job
+  must fit inside one call (xz unpacks at 45-56 MB/s).
+
+## Measured so far (from the code that will run in Unity)
+| item | result |
+| --- | --- |
+| lathe bottle (8 profile pts x 24 seg) | 200 verts / 336 tris — matches the notes' prediction |
+| rounded box 0.5 m, 10 mm edge, 3 seg | 248 verts / 228 tris |
+| loaf sweep (7 rings x 16 seg) | 119 verts / 192 tris |
+| pixel budget, 1280 px, 60 deg, 4 m | 3.61 mm/px; 7 mm edge = 1.9 px; 10 mm chamfer = 2.8 px |
+| 30 cm loaf on screen at 4 m | 83 px |
+
+## Broken right now (first thing next run)
+- `MeshBuilder.RoundedBox` winding: `MaxNormalJumpDegrees` reports 172.7 deg on the crate, i.e. corner
+  patches and some faces are wound inward. The crate would render inside-out.
+- `MeshBuilder.SmoothNormals` needs a clean rewrite (group per position, then split by angle); the current
+  version sums all groups and picks the best by a heuristic.
+- Loaf reports 66.1 deg because the sweep's seam column is duplicated at the caps.
+
+## Not decided yet / next
+- Rasteriser (numpy) not written yet. No frame sent.
+- GDD systems, kiosk layout, materials with real 1K CC0 maps, resolution/quality control: not started.
+
+## 20:31 — diagnosis of the normal failures (do this first next run)
+Measured now, after `Normals.FixWinding` + `Normals.Smooth(40 deg)`:
+- crate: flipped=160 of 228 tris, windingErrors=14, seamJump=168.7 deg, normalError=169.3 deg
+- loaf: windingErrors=0, seamJump=49.3 deg
+
+Two separate faults, both in the pipeline rather than in the maths:
+1. `MeshBuilder.RoundedBox` emits inconsistent winding at the source (160 of 228 triangles had to be
+   flipped). FixWinding hides it, which is exactly the wrong way round: fix the generator's quad order
+   per octant/axis, and keep FixWinding only as a check that returns 0.
+2. `Normals.Smooth` cannot produce continuity as written: a vertex shared by faces in two different
+   smoothing groups has only one normal, so it must be SPLIT into one vertex per (position, group) pair.
+   The current code assigns the group of the vertex's first face to the vertex, which is why the seam jump
+   is 168 deg instead of 0. Rewrite `Smooth` to rebuild the mesh with vertices keyed by (position, group),
+   carrying uv/colour through, then re-measure.
+
+Acceptance for the next run (all three printed by Tools/SelfTest on every mesh):
+- windingErrors = 0 with FixWinding returning 0
+- seamJump = 0.00 deg on surfaces meant to read smooth
+- chamfer/pixel ratio: edge mm x 0.277 px/mm at 4 m must be >= 2 px (>= 7 mm)
