@@ -1,5 +1,26 @@
-Library/
-Temp/
-obj/
-Shots/
-*.raw
+# Unity
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+*.csproj
+*.sln
+*.user
+*.pidb
+*.booproj
+*.svd
+*.unityproj
+*.apk
+*.aab
+*.unitypackage
+.vs/
+.idea/
+.vscode/
+# licence material never goes in the repo
+/.unity-license/
+*.ulf
