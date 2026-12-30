@@ -114,3 +114,17 @@ Open faults:
 3. meshoptimizer-style simplifier + LOD chain in the core with before/after triangle counts.
 4. FastNoise2-style noise for structured variation between copies.
 5. Time-of-day and weather system from the GDD.
+
+## 22:30 — frame 4 sent (sha 06093e8), stopped for the night on main's instruction
+Fixes in this pass: counter front is a single quad (one material, one colour, steel trims, kick plate);
+kiosk body dark green vs cream interior vs three concrete building tones; price board 0.95x0.70 with three
+large lines; fridge with recessed door, frame, handle and glass window; plinths, downpipe and cable on the
+street walls; tray rims on all four sides. 98 parts, 19,771 verts, 18,770 tris, 24 materials, windingErrors 0.
+
+Root cause worth remembering: the "chessboard" counter was five boxes whose rounded edges pulled part of
+each flat face into the edge's normal group, so every board shaded as a dark band top and bottom. A flat
+panel that must read as one surface should be a quad, not a rounded box.
+
+Known rough, in order: counter panel texture too coarse for its size; food portions are bare mounds with no
+spoon; pavement joints read as pale dots; no people, no steam, no time-of-day system; no Unity adapter layer
+and no resolution/quality control yet.
