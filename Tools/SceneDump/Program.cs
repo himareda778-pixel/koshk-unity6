@@ -42,14 +42,18 @@ static class Program
         sb.Append("{\"camera\":{\"pos\":[0.35,1.62,-4.20],\"target\":[0.0,1.15,0.0],\"fovY\":34.5,\"width\":1280,\"height\":720},");
         sb.Append("\"sun\":{\"dir\":[-0.42,-0.72,0.55],\"color\":[1.0,0.93,0.80],\"intensity\":2.6},");
         sb.Append("\"sky\":{\"zenith\":[0.34,0.46,0.62],\"horizon\":[0.74,0.70,0.63],\"ground\":[0.16,0.15,0.14],\"intensity\":1.35,\"fog\":0.020},");
+        sb.Append("\"lamps\":[{\"pos\":[-0.62,1.68,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":14.0,\"range\":0.9},{\"pos\":[0.62,1.68,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":14.0,\"range\":0.9}],");
         sb.Append("\"materials\":{");
         sb.Append("\"wood\":").Append(Mat("/tmp/tex/wf/color.raw", "/tmp/tex/wf/normal.raw", "/tmp/tex/wf/rough.raw", 0.55f, 0f, 1f, "[1,1,1]")).Append(',');
-        sb.Append("\"concrete\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 1.2f, 0f, 1f, "[0.52,0.52,0.53]", 0.6f)).Append(',');
+        sb.Append("\"concrete\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 1.2f, 0f, 1f, "[0.33,0.32,0.30]", 0.6f)).Append(',');
+        sb.Append("\"woodDark\":").Append(Mat("/tmp/tex/wood/color.raw", "/tmp/tex/wood/normal.raw", "/tmp/tex/wood/rough.raw", 0.9f, 0f, 1f, "[1,1,1]")).Append(',');
         sb.Append("\"steel\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.5f, 0.8f, 0.8f, "[0.72,0.74,0.78]")).Append(',');
         sb.Append("\"steelDark\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.35f, 0.7f, 0.9f, "[0.30,0.31,0.33]")).Append(',');
         sb.Append("\"paint\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.9f, 0.05f, 1.0f, "[0.80,0.74,0.58]")).Append(',');
         sb.Append("\"paintRed\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.6f, 0.1f, 1.0f, "[0.62,0.20,0.15]")).Append(',');
         sb.Append("\"glass\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.3f, 0.0f, 0.35f, "[0.50,0.65,0.55]")).Append(',');
+        sb.Append("\"lamp\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.4f, 0.0f, 0.6f, "[1.0,0.95,0.85]")).Append(',');
+        sb.Append("\"sign\":{\"albedo\":\"/tmp/tex/sign.raw\",\"normal\":\"/tmp/tex/sign_normal.raw\",\"rough\":\"/tmp/tex/sign_rough.raw\",\"texSize\":[128,512],\"tile\":1.0,\"metallic\":0.0,\"roughBase\":1.0,\"joints\":0.0,\"tint\":[1,1,1]},");
         sb.Append("\"glassGreen\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.3f, 0.0f, 0.35f, "[0.35,0.50,0.32]"));
         sb.Append("},\"objects\":[");
 
@@ -66,5 +70,6 @@ static class Program
         sb.Append("]}");
         System.IO.File.WriteAllText(outPath, sb.ToString());
         Console.WriteLine($"wrote {outPath}: parts={parts.Count} verts={verts} tris={tris} windingErrors={bad}");
+        for (int i = 0; i < parts.Count; i++) { int e = Weld.WindingErrors(parts[i].Mesh); if (e > 0) Console.WriteLine($"  winding: {parts[i].Name} {e}/{parts[i].Mesh.TriangleCount}"); }
     }
 }

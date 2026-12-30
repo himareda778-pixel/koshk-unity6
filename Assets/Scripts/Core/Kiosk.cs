@@ -26,9 +26,26 @@ namespace Koshk.Core
             parts.Add(new Part { Name = name, Mat = mat, Mesh = m });
         }
 
+        /// <summary>A single quad with uv 0..1 across it, for a sign face or a poster: the one case where a
+        /// texture must fit the surface exactly rather than tile at a real-world size.</summary>
+        static MeshData Face(float width, float height, float r, float g, float b)
+        {
+            var m = new MeshData();
+            var n = new Vec3(0, 0, -1);
+            float hw = width * 0.5f, hh = height * 0.5f;
+            // u runs 1 -> 0 as x goes -hw -> +hw: the camera looks along +Z, so world +X is on the left
+            // of the frame, and getting this backwards is what makes an Arabic sign read mirrored
+            int a = m.AddVertex(new Vec3(-hw, -hh, 0), n, 1, 1, r, g, b);
+            int b2 = m.AddVertex(new Vec3(hw, -hh, 0), n, 0, 1, r, g, b);
+            int c = m.AddVertex(new Vec3(hw, hh, 0), n, 0, 0, r, g, b);
+            int d = m.AddVertex(new Vec3(-hw, hh, 0), n, 1, 0, r, g, b);
+            m.AddQuad(a, d, c, b2);
+            return m;
+        }
+
         static MeshData Box(Vec3 size, float edge, int grid = 4)
         {
-            return Weld.Smooth(Boxes.RoundedBox(size, edge, grid), 40f);
+            return Weld.Cleanup(Weld.Smooth(Boxes.RoundedBox(size, edge, grid), 40f));
         }
 
         public static List<Part> Build()
@@ -47,18 +64,20 @@ namespace Koshk.Core
 
             // front boards: separate boards, not a printed panel
             for (int i = 0; i < 5; i++)
-                Add("board" + i, "wood", Box(new Vec3(0.36f, 0.78f, 0.022f), 0.008f, 3),
-                    new Vec3(-0.76f + i * 0.38f, 0.44f, -0.325f));
+                Add("board" + i, "woodDark", Box(new Vec3(0.365f, 0.86f, 0.022f), 0.008f, 3),
+                    new Vec3(-0.76f + i * 0.38f, 0.45f, -0.325f));
 
             // walls and roof
             Add("wallL", "paint", Box(new Vec3(0.05f, 2.10f, 1.50f), 0.008f), new Vec3(-1.02f, 1.05f, 0.30f));
             Add("wallR", "paint", Box(new Vec3(0.05f, 2.10f, 1.50f), 0.008f), new Vec3(1.02f, 1.05f, 0.30f));
             Add("wallB", "paint", Box(new Vec3(2.04f, 2.10f, 0.05f), 0.008f), new Vec3(0f, 1.05f, 1.02f));
             Add("roof", "steel", Box(new Vec3(2.30f, 0.08f, 1.80f), 0.010f), new Vec3(0f, 2.14f, 0.20f));
-            Add("awning", "paint", Box(new Vec3(2.30f, 0.03f, 0.85f), 0.008f), new Vec3(0f, 1.98f, -0.62f));
-
-            // sign board above the awning
-            Add("sign", "paint", Box(new Vec3(2.24f, 0.42f, 0.07f), 0.010f), new Vec3(0f, 2.40f, -0.30f));
+            // sign fascia on the front edge of the roof, not a plate floating above it
+            Add("sign", "paint", Box(new Vec3(2.30f, 0.32f, 0.06f), 0.010f), new Vec3(0f, 2.02f, -0.80f));
+            Add("signFace", "sign", Face(2.20f, 0.28f, 1f, 1f, 1f), new Vec3(0f, 2.02f, -0.832f));
+            // warm strip lights under the fascia: an evening stall is lit from inside, not by the sun
+            Add("lampL", "lamp", Box(new Vec3(0.62f, 0.05f, 0.10f), 0.006f, 3), new Vec3(-0.62f, 1.72f, -0.55f));
+            Add("lampR", "lamp", Box(new Vec3(0.62f, 0.05f, 0.10f), 0.006f, 3), new Vec3(0.62f, 1.72f, -0.55f));
 
             // fryer on the worktop: a vat sunk into a steel body
             Add("fryer", "steel", Box(new Vec3(0.46f, 0.30f, 0.38f), 0.010f), new Vec3(-0.58f, 1.10f, 0.02f));
@@ -78,6 +97,10 @@ namespace Koshk.Core
 
             // gas cylinder beside the counter
             Add("gas", "paintRed", Cylinder(0.13f, 0.55f, true), new Vec3(1.32f, 0f, -0.30f));
+
+            // street walls so the horizon is not an empty line
+            Add("wallBack", "concrete", Box(new Vec3(9.0f, 3.2f, 0.25f), 0.010f), new Vec3(0f, 1.6f, 3.4f));
+            Add("wallSide", "concrete", Box(new Vec3(0.25f, 3.0f, 6.0f), 0.010f), new Vec3(3.6f, 1.5f, 0.6f));
 
             // crates stacked at the side
             Add("crate0", "wood", Box(new Vec3(0.50f, 0.50f, 0.50f), 0.010f, 6), new Vec3(-1.45f, 0.25f, -0.55f), 8f);
@@ -114,7 +137,7 @@ namespace Koshk.Core
                 new Vec2(0.048f, 0.130f), new Vec2(0.044f, 0.150f), new Vec2(0.030f, 0.160f),
                 new Vec2(0.031f, 0.175f), new Vec2(0.031f, 0.185f)
             };
-            return Weld.Smooth(MeshBuilder.Lathe(profile, 20, 0.62f, 0.72f, 0.55f), 40f);
+            return Weld.Cleanup(Weld.Smooth(MeshBuilder.Lathe(profile, 20, 0.62f, 0.72f, 0.55f), 40f));
         }
 
         static MeshData Cylinder(float radius, float height, bool dome)
@@ -131,7 +154,7 @@ namespace Koshk.Core
                 profile.Add(new Vec2(0.035f, height * 0.90f));
             }
             else profile.Add(new Vec2(radius, height));
-            return Weld.Smooth(MeshBuilder.Lathe(profile, 20, 0.72f, 0.20f, 0.14f), 40f);
+            return Weld.Cleanup(Weld.Smooth(MeshBuilder.Lathe(profile, 20, 0.72f, 0.20f, 0.14f), 40f));
         }
     }
 }

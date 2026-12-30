@@ -137,6 +137,32 @@ namespace Koshk.Core
             return m.TriangleCount == 0 ? 1f : (float)good / m.TriangleCount;
         }
 
+        /// <summary>Drops degenerate triangles (zero area) and any vertex they leave unused. A degenerate
+        /// triangle has no meaningful normal, so it shows up as a winding error and as a shading speck;
+        /// the fix is to remove it rather than to soften the check. This is the same cleanup meshoptimizer
+        /// does before it simplifies anything.</summary>
+        public static MeshData Cleanup(MeshData m, float minArea = 1e-8f)
+        {
+            var outMesh = new MeshData();
+            var map = new int[m.V.Count];
+            for (int i = 0; i < map.Length; i++) map[i] = -1;
+            int dropped = 0;
+            for (int f = 0; f < m.TriangleCount; f++)
+            {
+                int a = m.T[f * 3], b = m.T[f * 3 + 1], c = m.T[f * 3 + 2];
+                float area = 0.5f * Vec3.Cross(m.V[b] - m.V[a], m.V[c] - m.V[a]).Length;
+                if (area < minArea) { dropped++; continue; }
+                for (int k = 0; k < 3; k++)
+                {
+                    int v = m.T[f * 3 + k];
+                    if (map[v] < 0)
+                        map[v] = outMesh.AddVertex(m.V[v], m.N[v], m.U[v], m.Vv[v], m.C[v * 3], m.C[v * 3 + 1], m.C[v * 3 + 2]);
+                    outMesh.T.Add(map[v]);
+                }
+            }
+            return outMesh;
+        }
+
         public static int WindingErrors(MeshData m)
         {
             int bad = 0;

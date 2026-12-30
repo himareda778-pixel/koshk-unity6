@@ -14,8 +14,9 @@ out_path = sys.argv[2] if len(sys.argv) > 2 else "/tmp/frame.png"
 cam = scene["camera"]; W, H = cam["width"], cam["height"]
 TS = 512
 
-def load_tex(path):
-    return np.fromfile(path, dtype=np.uint8).reshape(TS, TS, 3).astype(np.float32) / 255.0
+def load_tex(path, size=None):
+    h, w = size if size else (TS, TS)
+    return np.fromfile(path, dtype=np.uint8).reshape(h, w, 3).astype(np.float32) / 255.0
 
 def srgb2lin(c):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -30,10 +31,11 @@ def aces(x):
 
 mats = {}
 for name, m in scene["materials"].items():
+    sz = m.get("texSize")
     mats[name] = {
-        "albedo": srgb2lin(load_tex(m["albedo"])),
-        "normal": load_tex(m["normal"]) * 2 - 1,
-        "rough": np.repeat(load_tex(m["rough"])[..., 0:1], 3, axis=2),
+        "albedo": srgb2lin(load_tex(m["albedo"], sz)),
+        "normal": load_tex(m["normal"], sz) * 2 - 1,
+        "rough": np.repeat(load_tex(m["rough"], sz)[..., 0:1], 3, axis=2),
         "metallic": m.get("metallic", 0.0),
         "tile": m.get("tile", 1.0),
         "tint": np.array(m.get("tint", [1, 1, 1]), np.float32),
@@ -42,9 +44,10 @@ for name, m in scene["materials"].items():
     }
 
 def sample(t, u, v):
-    x = (u % 1.0) * (TS - 1); y = (v % 1.0) * (TS - 1)
+    TH, TW = t.shape[0], t.shape[1]
+    x = (u % 1.0) * (TW - 1); y = (v % 1.0) * (TH - 1)
     x0 = np.floor(x).astype(int); y0 = np.floor(y).astype(int)
-    x1 = (x0 + 1) % TS; y1 = (y0 + 1) % TS
+    x1 = (x0 + 1) % TW; y1 = (y0 + 1) % TH
     fx = (x - x0)[..., None]; fy = (y - y0)[..., None]
     a = t[y0, x0] * (1 - fx) + t[y0, x1] * fx
     b = t[y1, x0] * (1 - fx) + t[y1, x1] * fx
@@ -62,6 +65,8 @@ sky = scene["sky"]
 zen = np.array(sky["zenith"], float); hor = np.array(sky["horizon"], float)
 gndc = np.array(sky["ground"], float); sky_i = sky["intensity"]
 fog = sky.get("fog", 0.018)
+
+lamps = [(np.array(l["pos"], float), np.array(l["color"], float) * l["intensity"], float(l["range"])) for l in scene.get("lamps", [])]
 
 objs = []
 for o in scene["objects"]:
@@ -83,7 +88,7 @@ if np.linalg.norm(lright) < 1e-4: lright = np.array([1.0, 0, 0])
 lright /= np.linalg.norm(lright)
 lup = np.cross(lright, L); lup /= np.linalg.norm(lup)
 ortho = radius * 1.15
-sm = np.full((SH, SH), 1e9, np.float32)
+sm = np.full((SH, SH), -1e9, np.float32)
 
 for o in objs:
     for tri in o["T"]:
@@ -107,7 +112,7 @@ for o in objs:
         if not mask.any(): continue
         d = w0 * lz[0] + w1 * lz[1] + w2 * lz[2]
         sub = sm[y0:y1, x0:x1]
-        sub[mask] = np.minimum(sub[mask], d[mask])
+        sub[mask] = np.maximum(sub[mask], d[mask])
 
 def shadow_at(P):
     rel = P - center
@@ -115,12 +120,12 @@ def shadow_at(P):
     u = (lx / ortho * 0.5 + 0.5) * SH - 0.5
     v = (0.5 - ly / ortho * 0.5) * SH - 0.5
     acc = np.zeros(P.shape[:-1], np.float32); n = 0
-    bias = ortho / SH * 2.2
+    bias = ortho / SH * 1.8
     for dx in (-1.0, -0.4, 0.2, 0.8, 1.4):
         for dy in (-1.0, -0.4, 0.2, 0.8, 1.4):
             ui = np.clip((u + dx).astype(int), 0, SH - 1)
             vi = np.clip((v + dy).astype(int), 0, SH - 1)
-            acc += (lz > sm[vi, ui] + bias)
+            acc += (lz < sm[vi, ui] - bias)
             n += 1
     return 1.0 - acc / n
 
@@ -204,6 +209,20 @@ for o in objs:
         skycol = gndc + (zen - gndc) * np.clip(Nb[..., 1:2] * 0.5 + 0.5, 0, 1)
         amb = alb * skycol * sky_i * (0.35 + 0.65 * np.clip(Nb[..., 1], 0, 1))[..., None] * Cw
         lit = direct + amb
+        for lp, lcol, lr in lamps:
+            dl = lp - Pw
+            d2 = np.maximum(np.sum(dl * dl, axis=-1), 1e-4)
+            ldir = dl / np.sqrt(d2)[..., None]
+            ndl = np.clip(np.sum(Nb * ldir, axis=-1), 0, 1)
+            att = 1.0 / (1.0 + d2 / (lr * lr))
+            lh = ldir + Vw; lh /= np.maximum(np.linalg.norm(lh, axis=-1, keepdims=True), 1e-9)
+            ndh = np.clip(np.sum(Nb * lh, axis=-1), 0, 1)
+            vdh = np.clip(np.sum(Vw * lh, axis=-1), 0, 1)
+            dggx = a * a / (np.pi * ((ndh ** 2) * (a * a - 1) + 1) ** 2)
+            gg = (ndl / (ndl * (1 - k) + k)) * (NdotV / (NdotV * (1 - k) + k))
+            Fl = F0 + (1 - F0) * ((1 - vdh) ** 5)[..., None]
+            sp = (dggx * gg)[..., None] * Fl / np.maximum(4 * ndl * NdotV, 1e-4)[..., None]
+            lit = lit + (alb * (1 - metal) / np.pi + sp) * lcol * (ndl * att)[..., None]
         # distance haze so the ground does not run to a hard horizon
         dist = np.linalg.norm(Pw - pos[None, None, :], axis=-1)[..., None]
         hz = 1 - np.exp(-dist * fog)
