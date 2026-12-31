@@ -53,8 +53,11 @@ def price_board():
     rows = [("فول", "8"), ("طعمية", "6"), ("ساندوتش", "12")]
     y = 120
     for name, price in rows:
+        # the price sits at the left end of its own line, close enough to read as part of it
+        wname = d.textlength(name, font=f_item, direction="rtl", language="ar")
+        px = W - 46 - wname - 28
         rtl(d, (W - 46, y), name, f_item, dark)
-        d.text((40, y + 4), price, font=f_price, fill=(150, 74, 30))
+        d.text((px, y + 4), price, font=f_price, fill=(150, 74, 30), anchor="ra")
         y += 84
 
     img.save("Assets/Textures/menu.png")
@@ -78,12 +81,14 @@ def panel(ui):
     rows = ui["rows"]
     yy = 74
     for r in rows:
+        # RTL row: label at the right, its value immediately to its left so the pair reads as one
+        # thing, and the two arrows at the outer edge of the row where the thumb goes
+        lw = d.textlength(r["label"], font=font(24), direction="rtl", language="ar")
         rtl(d, (w - 22, yy), r["label"], font(24), dim)
-        d.text((26, yy - 2), r["value"], font=font(24, latin=True), fill=cream, anchor="la")
-        # one arrow at the left of each row: the control steps when it is pressed
+        d.text((w - 22 - lw - 18, yy - 2), r["value"], font=font(24, latin=True), fill=cream, anchor="ra")
         cy = yy + 13
-        d.polygon([(w - 126, cy), (w - 114, cy - 7), (w - 114, cy + 7)], fill=gold)
-        d.polygon([(w - 96, cy), (w - 108, cy - 7), (w - 108, cy + 7)], fill=gold)
+        d.polygon([(46, cy), (34, cy - 8), (34, cy + 8)], fill=gold)
+        d.polygon([(66, cy), (78, cy - 8), (78, cy + 8)], fill=gold)
         yy += 46
 
     # the cost line: drawn pixels and shadow-map area, the two numbers the tiers are built on

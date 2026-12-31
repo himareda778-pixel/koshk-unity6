@@ -61,7 +61,7 @@ static class Program
         sb.Append("\"ui\":{");
         {
             var st = new Koshk.Core.Settings();
-            sb.Append("\"rect\":[24,24,470,236],\"title\":\"الدقة و الجودة\",\"rows\":[");
+            sb.Append("\"rect\":[24,460,470,236],\"title\":\"الدقة و الجودة\",\"rows\":[");
             sb.Append("{\"label\":\"الدقة\",\"value\":\"").Append(Koshk.Core.Quality.ResLabel(st.Resolution)).Append("\"},");
             sb.Append("{\"label\":\"الجودة\",\"value\":\"").Append(st.Profile.Name).Append("\"}],");
             sb.Append("\"cost\":\"").Append(st.CostLine()).Append("\",");
