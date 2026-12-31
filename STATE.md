@@ -93,9 +93,30 @@ Options: move the board to the right-hand side, raise the fryer above the counte
 the kiosk a step-back in depth. Recommended: move the board. Waiting on the parent's word, and
 the parent may prefer to go straight to input and leave it.
 
+
+## Input and the first runtime scripts (commit 7a8c79f, this commit)
+
+`Assets/Scripts/Core/Input.cs`: `PointerCamera` (screen ray, projection), `Picker.Cast` (ray against
+each part's real mesh bounds, nearest wins), `Picker.IsFryer`, `Press.At` (only StartFry/StopFry,
+only when the ray reached a fryer part and the phase allows; returns a log line either way).
+Scene dump: `--input=aim|fry|done`, `--cam=`, cursor goes into the scene JSON.
+`render.py` draws the cursor and refuses to draw it on a protected object.
+
+Proven from the counter eye-line camera (-0.58,1.62,-1.75 -> -0.58,1.36,0.02, fov 40):
+pointer (640,368) -> fryerVat at 1.66 m -> StartFry ItemPicked->Frying -> StopFry Frying->Fried.
+Aiming at the fryer body at 1.16 m instead hits `kick` at 2.09 m and the press is refused: the
+counter front is in the way at that height. Aim at the vat rim (1.345 m), not the body.
+
+`Assets/Scripts/Runtime/KioskRuntime.cs` and `KioskPointer.cs` are the first MonoBehaviours:
+they build one GameObject per part, own the Loop, tick it, swap the fryer pieces' material from the
+loop's judgement, move the basket, and feed real mouse/touch pixels into `Press.At` (y flipped once,
+because Unity's screen origin is bottom-left). Both compile against the real 6000.7.1f1 assemblies
+(`TARGET=library bash Tools/compile-check.sh /tmp/runtime.dll Assets/Scripts/Core/*.cs
+Assets/Scripts/Runtime/*.cs`). NOT run in the editor: no licence, so "compiles" is the proof.
+
 ## Next
 1. The ticket onto the counter as real geometry on the counter surface, not a screen overlay.
-2. Input: a cursor and one press that drives StartFry/StopFry for real.
+2. The HUD as a real uGUI canvas (it is still painted by the rasteriser only).
 3. Re-inspect and send the play pair (frame 15a/15b) re-rendered with the moved board; the files
    in /tmp are regenerated but were not inspected before the run ended.
 
