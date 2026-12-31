@@ -290,3 +290,32 @@ protected px (price board) and 5,259 with another. Never hand-place, never let i
 Story dump: `--story=order|wait|pay` runs the real Loop calls (Arrive, TakeOrder, PickItem, StartFry,
 tick, StopFry, Assemble, Serve, TakeMoney) and emits the HUD, the speech and the note state.
 Money in the HUD is the loop's day net: 0 until he pays, then 3 ج (6 EGP paid minus 2.60 ingredients).
+
+## The loft normal bug, and the player's camera (commits 0c71007, eaccc15)
+
+`People.Loft` computed its vertex normal as `du x dv`, with du counter-clockwise around the ring and
+dv up the body. That cross product points at the body axis, so every torso and every head was shaded
+from the inside while the capsules (arms, legs) were correct. Measured on one frame, same albedo:
+trunk 25.1 luma, sleeve 216.5, face 121.5. After flipping to `dv x du` and reversing the trunk's quad
+winding: trunk 164.8, sleeve 148.2, face 168.4. One bug explained the dark trunk, the pale limbs and
+the sunken face. Symptom to remember: a limb that looks like a different material from the torso is
+often a normal direction, not a binding.
+
+Winding matters twice: `Weld.WindingErrors` compares each face normal with its vertex normals, and
+Unity culls back faces. After the normal flip the trunk's triangles disagreed with their normals
+(396/2776 cloth, 96/624 hair) until the quad order was reversed too. The first attempt flipped the
+hair's nape loop instead of the trunk's, and the count did not move, which is how the mistake was
+found. Winding must read 0 before any frame is called done.
+
+The worktop lamps had to come down from intensity 20 to 7 once the normals were right, or the figure
+blew out.
+
+Player camera: (-0.35, 1.80, 0.30) -> (-0.55, 0.70, -2.20), fov 56. Counter edge across the middle,
+fryer and grill in the near foreground, customer full height across the counter with feet on the
+pavement, street behind him, no part of the vendor in shot. The customer stands at z -1.95 so his feet
+are not cropped. The old counter eye-line camera stood where the customer stands, which is why no
+customer could ever be in frame from it.
+
+HUD rule: top and bottom bands only, right to left, authored corner first; never across the play area.
+In the player's view the authored corner covered 45,300 protected px, so the panel sat in the
+bottom-right band at (816, 512).
