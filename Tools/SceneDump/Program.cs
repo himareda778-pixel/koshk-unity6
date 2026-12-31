@@ -58,6 +58,17 @@ static class Program
             lines.AppendLine(Koshk.Core.Lod.Report(part.Name, chain));
         }
         lines.AppendLine(string.Format("TOTAL {0} tris -> LOD1 {1} ({2:0.0}%) -> LOD2 {3} ({4:0.0}%)", t0, t1, 100.0 * t1 / t0, t3, 100.0 * t3 / t0));
+        lines.AppendLine("");
+        lines.AppendLine("level a 1.72 m figure is drawn at, by tier (LOD bias from Quality.cs):");
+        foreach (Koshk.Core.Tier tier in new[] { Koshk.Core.Tier.Low, Koshk.Core.Tier.Medium, Koshk.Core.Tier.High })
+        {
+            var prof = Koshk.Core.Quality.Get(tier);
+            var row = new System.Text.StringBuilder();
+            row.Append(prof.Name).Append(" bias ").Append(prof.LodBias.ToString("0.0")).Append(": ");
+            foreach (float d in new[] { 2f, 5f, 12f })
+                row.Append(d.ToString("0")).Append("m=L").Append(Koshk.Core.LodSelector.ForPerson(d, 1.72f, 34.5f, prof.LodBias)).Append("  ");
+            lines.AppendLine(row.ToString());
+        }
         System.IO.File.WriteAllText(path, lines.ToString());
         System.Console.WriteLine(lines.ToString().Split('\n')[lines.ToString().Split('\n').Length - 2]);
     }

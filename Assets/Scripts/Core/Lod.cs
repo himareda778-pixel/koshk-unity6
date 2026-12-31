@@ -110,3 +110,42 @@ namespace Koshk.Core
         }
     }
 }
+
+namespace Koshk.Core
+{
+    /// <summary>
+    /// Picks an LOD level for a part at a distance, the way Unity's LODGroup does it, so the tier's
+    /// LOD bias changes the answer rather than only the inspector value.
+    ///
+    /// A renderer's screen-relative height is objectSize / (2 d tan(fov/2)). A level is used while
+    /// that height is above the level's threshold, and LOD bias divides the thresholds: a bias above
+    /// one keeps the finer level alive further away, which is what High does, and a bias below one
+    /// drops to the coarse level sooner, which is what Low does. Thresholds are per part class
+    /// because a face and a crate do not degrade at the same screen size.
+    /// </summary>
+    public static class LodSelector
+    {
+        public static readonly float[] StallThresholds = { 0.18f, 0.07f, 0.03f };
+        public static readonly float[] PersonThresholds = { 0.26f, 0.11f, 0.045f };
+
+        public static float ScreenHeight(float objectSize, float distance, float fovYDegrees)
+        {
+            float t = (float)Math.Tan(fovYDegrees * 0.0174532925 * 0.5);
+            return objectSize / Math.Max(1e-4f, 2f * distance * t);
+        }
+
+        public static int Pick(float screenHeight, float[] thresholds, float lodBias)
+        {
+            float bias = Math.Max(0.05f, lodBias);
+            for (int i = 0; i < thresholds.Length; i++)
+                if (screenHeight >= thresholds[i] / bias) return i;
+            return thresholds.Length;
+        }
+
+        /// <summary>The level a person of this height is drawn at, at a distance, for a tier.</summary>
+        public static int ForPerson(float distance, float height, float fovY, float lodBias)
+        {
+            return Pick(ScreenHeight(height, distance, fovY), PersonThresholds, lodBias);
+        }
+    }
+}
