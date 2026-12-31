@@ -65,6 +65,9 @@ def price_board():
     print("menu: painted board written")
 
 # ---------------------------------------------------------------- quality panel
+# The in-game control as the runtime lays it out: title, the tier the player is on, the three
+# tiers with the numbers each one sets, and the pressable button. Drawn from the scene's own
+# tier table, so the frame cannot show a tier the build does not have.
 def panel(ui):
     x, y, w, h = ui["rect"]
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -73,32 +76,31 @@ def panel(ui):
 
     cream = (238, 232, 218)
     gold = (198, 166, 104)
-    dim = (168, 168, 164)
+    dim = (160, 160, 156)
 
-    rtl(d, (w - 22, 16), ui["title"], font(30), cream)
-    d.line([(20, 60), (w - 20, 60)], fill=gold, width=1)
+    rtl(d, (w - 20, 26), ui["title"], font(28), cream, anchor="rm")
+    rtl(d, (20, 26), "الحالي: " + ui["current"], font(22), gold, anchor="lm")
+    d.line([(20, 56), (w - 20, 56)], fill=gold, width=1)
 
-    rows = ui["rows"]
-    yy = 74
-    for r in rows:
-        # RTL row: label at the right, its value immediately to its left so the pair reads as one
-        # thing, and the two arrows at the outer edge of the row where the thumb goes
-        lw = d.textlength(r["label"], font=font(24), direction="rtl", language="ar")
-        rtl(d, (w - 22, yy), r["label"], font(24), dim)
-        d.text((w - 22 - lw - 18, yy - 2), r["value"], font=font(24, latin=True), fill=cream, anchor="ra")
-        cy = yy + 13
-        d.polygon([(46, cy), (34, cy - 8), (34, cy + 8)], fill=gold)
-        d.polygon([(66, cy), (78, cy - 8), (78, cy + 8)], fill=gold)
-        yy += 46
+    yy = 64
+    for t in ui["tiers"]:
+        on = t["on"]
+        if on:
+            d.rounded_rectangle([6, yy - 6, w - 7, yy + 50], radius=6, fill=(198, 166, 104, 40))
+            d.rectangle([w - 10, yy - 6, w - 6, yy + 50], fill=gold)
+        rtl(d, (w - 20, yy + 13), t["name"], font(24), cream if on else dim, anchor="rm")
+        d.text((22, yy + 13), t["res"], font=font(22, latin=True), fill=cream if on else dim, anchor="lm")
+        d.text((22, yy + 37), t["nums"], font=font(14, latin=True), fill=gold if on else dim, anchor="lm")
+        yy += 58
 
-    # the cost line: drawn pixels and shadow-map area, the two numbers the tiers are built on
-    d.line([(20, yy - 4), (w - 20, yy - 4)], fill=(70, 72, 78), width=1)
-    d.text((22, yy + 6), ui["cost"], font=font(19, latin=True), fill=gold, anchor="la")
-    rtl(d, (w - 22, yy + 34), ui["hint"], font(17), dim)
+    # the button: gold field, dark type, the full width of the panel where a thumb lands
+    d.rounded_rectangle([20, 244, w - 21, 288], radius=8, fill=(198, 166, 104, 255), outline=(232, 204, 150, 255), width=2)
+    rtl(d, (w // 2, 266), ui["button"], font(22), (20, 22, 26), anchor="mm")
+    d.text((20, 300), ui["cost"], font=font(14, latin=True), fill=gold, anchor="lm")
 
     img.save("/tmp/tex/panel.png")
     np.asarray(img.convert("RGB"), np.uint8).tofile("/tmp/tex/panel.raw")
-    print("panel: %dx%d written" % (w, h))
+    print("panel: %dx%d written, %d tiers" % (w, h, len(ui["tiers"])))
 
 
 def d_textlen(txt, f):

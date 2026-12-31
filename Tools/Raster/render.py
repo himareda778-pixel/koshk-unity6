@@ -333,6 +333,10 @@ def place(name, w, h, target, blocked):
     return (best[1], best[2], w, h)
 
 import os as _os
+_mdump = _os.environ.get("MASKMASK")
+if _mdump:
+    from PIL import Image as _Im
+    _Im.fromarray((prot_any * 255).astype(np.uint8)).save(_mdump)
 _probe = _os.environ.get("PROBE")
 if _probe:
     _x, _y, _w, _h = [int(v) for v in _probe.split(",")]

@@ -187,12 +187,20 @@ static class Program
             if (System.Array.IndexOf(args, "panel") >= 0)
             {
                 var st = new Koshk.Core.Settings();
-            sb.Append("\"ui\":{\"rect\":[24,460,470,236],\"title\":\"الدقة و الجودة\",\"rows\":[");
-            sb.Append("{\"label\":\"الدقة\",\"value\":\"").Append(Koshk.Core.Quality.ResLabel(st.Resolution)).Append("\"},");
-            sb.Append("{\"label\":\"الجودة\",\"value\":\"").Append(st.Profile.Name).Append("\"}],");
-            sb.Append("\"cost\":\"").Append(st.CostLine()).Append("\",");
-            sb.Append("\"hint\":\"اضغط على السهم لتغيير الدقة أو الجودة\"},");
+                sb.Append("\"ui\":{\"rect\":[80,100,440,316],\"title\":\"الجودة و الدقة\",\"current\":\"")
+                  .Append(st.Profile.NameAr).Append("\",\"tiers\":[");
+                for (int ti = 0; ti < Koshk.Core.Quality.Count; ti++)
+                {
+                    var pr = Koshk.Core.Quality.Get((Koshk.Core.Tier)ti);
+                    if (ti > 0) sb.Append(',');
+                    sb.Append("{\"name\":\"").Append(pr.NameAr)
+                      .Append("\",\"res\":\"").Append(pr.Width).Append('x').Append(pr.Height)
+                      .Append("\",\"nums\":\"").Append(Koshk.Core.Quality.Numbers(pr))
+                      .Append("\",\"on\":").Append((int)st.Tier == ti ? "true" : "false").Append('}');
                 }
+                sb.Append("],\"button\":\"اضغط لتغيير الجودة\",");
+                sb.Append("\"cost\":\"").Append(st.CostLine()).Append("\"},");
+            }
         }
         // ---- the loop, on screen: a day clock, the money, and the step the player is on. Driven by
         // the real state machine so the HUD cannot show a step the game is not in.
