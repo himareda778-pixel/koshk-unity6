@@ -74,3 +74,27 @@ sun, or a ring still inside the head. One render to test.
   cap was a near-flat disc facing the sky, and the sky ambient term lit it to pale cream. The
   ellipsoid shades like the head does. Centre y0+0.84hh, radii 1.02/0.56/1.02 hr, pulled back
   0.06 hr so the front stops at the hairline and the brow stays clear.
+
+### frame 12-13 (commits 951f497, 93b456c)
+
+- Price board moved OUTSIDE the opening: hung from the header under the name sign at z=-0.845,
+  face 0.95x0.70 with its top at 1.85 because the sign's underside is at 1.86. Repainted in
+  `Tools/Raster/boards.py` as a painted board (paper field, dark type), not a dark screen.
+  Rule learned: a textured quad and a backing box within a few cm of each other clip at this
+  camera's oblique angle and render as slices of glyphs. Do not put a backing plate behind a
+  face quad.
+- Decluttered to four figures: vendor inside, one customer at the counter, two in the street.
+- Quality control: `Assets/Scripts/Core/Quality.cs` (3 tiers, 3 resolutions, cost in pixels and
+  shadow-map area, `ApplyToUnity()`), panel painted in `Tools/Raster/boards.py`, blitted in
+  display space after tone mapping in `render.py`. The panel text comes from `Quality.cs`
+  through the scene dump's `ui` block, so it cannot drift from the settings.
+- Font rule: Noto Sans Arabic has no Latin glyphs and Noto Sans has no Arabic. The panel draws
+  Arabic with the Arabic face (direction="rtl") and numbers with the Latin face. The cost line
+  is Latin for that reason; TMP in Unity can mix them.
+- Numbers at frame 13: 120 parts, 31,115 verts, 39,450 tris, windingErrors 0, 52/72 puffs.
+
+## Next
+
+1. meshoptimizer LODs with before/after counts per object.
+2. FastNoise2 variation.
+3. The vendor's face at 6.4 m is still the weakest thing; eye marks are softer but he is lit flat.
