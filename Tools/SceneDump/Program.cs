@@ -148,7 +148,7 @@ static class Program
         if (args.Length > 0 && args[0] == "--loop") { RunLoop(); return; }
         string state = args.Length > 1 ? args[1] : "fry";
         bool fryerOut = state == "out";
-        float fryAt = state == "raw" ? 1.5f : state == "out" ? 9.0f : 5.2f;
+        float fryAt = state == "raw" ? 1.5f : (state == "out" || state == "burnt") ? 9.0f : 5.2f;
         // a close camera, so the food can be shown at a size where its colour reads
         string cam = null;
         foreach (var a in args) if (a.StartsWith("--cam=")) cam = a.Substring(6);
