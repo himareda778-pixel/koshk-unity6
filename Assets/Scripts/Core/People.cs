@@ -174,6 +174,7 @@ namespace Koshk.Core
             public bool HandsOnCounter;
             public bool HandsOnWork;     // both hands forward on the worktop, for the vendor inside
             public bool HoldNote;        // right hand out toward the counter, holding a banknote
+            public bool LongSleeves;     // a galabeya sleeve down to the wrist, not a bare arm
         }
 
         static Vec3 RotX(Vec3 pivot, Vec3 p, float a)
@@ -383,7 +384,7 @@ namespace Koshk.Core
         /// trunk is lofted through them and the limbs are capsules whose end radius matches the joint
         /// they leave, so nothing floats and no joint pinches.</summary>
         public static void Add(List<Kiosk.Part> parts, string name, Figure b, Pose pose, Vec3 pos, float yaw,
-                               float[] shirt, float[] trousers, float[] skin)
+                               float[] shirt, float[] trousers, float[] skin, string clothMat = "cloth")
         {
             float H = b.Height;
             float hipY = 0.520f * H;
@@ -460,15 +461,24 @@ namespace Koshk.Core
 
             // ---- cloth: trunk, sleeves, trousers
             var clothMesh = new MeshData();
-            clothMesh.Append(Loft(trunk, 16, cr, cg, cb));
-            clothMesh.Append(Capsule(shL + (elbL - shL) * 0.02f, shL + (elbL - shL) * 0.40f, b.ArmR * 1.10f, b.ArmR * 1.04f, 10, 3, cr, cg, cb));
-            clothMesh.Append(Capsule(shR + (elbR - shR) * 0.02f, shR + (elbR - shR) * 0.40f, b.ArmR * 1.10f, b.ArmR * 1.04f, 10, 3, cr, cg, cb));
-            clothMesh.Append(Capsule(shL + (elbL - shL) * 0.395f, shL + (elbL - shL) * 0.425f, b.ArmR * 1.07f, b.ArmR * 1.07f, 10, 2, cr * 0.94f, cg * 0.94f, cb * 0.94f));
-            clothMesh.Append(Capsule(shR + (elbR - shR) * 0.395f, shR + (elbR - shR) * 0.425f, b.ArmR * 1.07f, b.ArmR * 1.07f, 10, 2, cr * 0.94f, cg * 0.94f, cb * 0.94f));
+            clothMesh.Append(Loft(trunk, 22, cr, cg, cb));
+            clothMesh.Append(Capsule(shL - (elbL - shL) * 0.06f, shL + (elbL - shL) * 0.42f, b.ArmR * 1.22f, b.ArmR * 1.05f, 12, 3, cr, cg, cb));
+            clothMesh.Append(Capsule(shR - (elbR - shR) * 0.06f, shR + (elbR - shR) * 0.42f, b.ArmR * 1.22f, b.ArmR * 1.05f, 12, 3, cr, cg, cb));
+            clothMesh.Append(Capsule(shL + (elbL - shL) * 0.395f, shL + (elbL - shL) * 0.425f, b.ArmR * 1.07f, b.ArmR * 1.07f, 12, 2, cr * 0.94f, cg * 0.94f, cb * 0.94f));
+            clothMesh.Append(Capsule(shR + (elbR - shR) * 0.395f, shR + (elbR - shR) * 0.425f, b.ArmR * 1.07f, b.ArmR * 1.07f, 12, 2, cr * 0.94f, cg * 0.94f, cb * 0.94f));
             clothMesh.Append(Capsule(hipL, kneeL, b.LegR * 1.34f, b.LegR * 1.02f, 10, 3, tr, tg, tb));
             clothMesh.Append(Capsule(hipR, kneeR, b.LegR * 1.34f, b.LegR * 1.02f, 10, 3, tr, tg, tb));
             clothMesh.Append(Capsule(kneeL, ankL, b.LegR * 1.02f, b.LegR * 0.74f, 10, 3, tr, tg, tb));
             clothMesh.Append(Capsule(kneeR, ankR, b.LegR * 1.02f, b.LegR * 0.74f, 10, 3, tr, tg, tb));
+
+            if (pose.LongSleeves)
+            {
+                // the sleeve runs to the wrist, so the arm is cloth, not a bare capsule with a
+                // ball at the shoulder: a galabeya reads as a person at this distance, a bare arm
+                // with a visible joint does not
+                clothMesh.Append(Capsule(wrL, shL + (elbL - shL) * 0.38f, b.ArmR * 0.74f, b.ArmR * 1.06f, 12, 3, cr, cg, cb));
+                clothMesh.Append(Capsule(wrR, shR + (elbR - shR) * 0.38f, b.ArmR * 0.74f, b.ArmR * 1.06f, 12, 3, cr, cg, cb));
+            }
 
             // ---- skin: head, neck, forearms, hands
             float hr = b.HeadR;
@@ -476,10 +486,12 @@ namespace Koshk.Core
             skinMesh.Append(Head(new Vec3(head.x, 0f, head.z + 0.004f), hr, H, sr, sg, sb));
             skinMesh.Append(Capsule(new Vec3(head.x, shoulderY + 0.010f, head.z + 0.012f),
                                     new Vec3(head.x, H - hr * 1.95f, head.z + 0.004f), hr * 0.54f, hr * 0.50f, 10, 3, sr, sg, sb));
-            skinMesh.Append(Capsule(shL + (elbL - shL) * 0.36f, elbL, b.ArmR * 1.00f, b.ArmR * 0.90f, 10, 3, sr, sg, sb));
-            skinMesh.Append(Capsule(elbL, wrL, b.ArmR * 0.92f, b.ArmR * 0.66f, 10, 3, sr, sg, sb));
-            skinMesh.Append(Capsule(shR + (elbR - shR) * 0.36f, elbR, b.ArmR * 1.00f, b.ArmR * 0.90f, 10, 3, sr, sg, sb));
-            skinMesh.Append(Capsule(elbR, wrR, b.ArmR * 0.92f, b.ArmR * 0.66f, 10, 3, sr, sg, sb));
+            float armSkin = pose.LongSleeves ? 0.80f : 1.00f;   // cloth covers the arm, so the skin
+                                                               // inside it must not poke through
+            skinMesh.Append(Capsule(shL + (elbL - shL) * 0.36f, elbL, b.ArmR * 1.00f * armSkin, b.ArmR * 0.90f * armSkin, 10, 3, sr, sg, sb));
+            skinMesh.Append(Capsule(elbL, wrL, b.ArmR * 0.92f * armSkin, b.ArmR * 0.66f, 10, 3, sr, sg, sb));
+            skinMesh.Append(Capsule(shR + (elbR - shR) * 0.36f, elbR, b.ArmR * 1.00f * armSkin, b.ArmR * 0.90f * armSkin, 10, 3, sr, sg, sb));
+            skinMesh.Append(Capsule(elbR, wrR, b.ArmR * 0.92f * armSkin, b.ArmR * 0.66f, 10, 3, sr, sg, sb));
             Vec3 handL = wrL + (wrL - elbL).Normalized * 0.052f;
             Vec3 handR = wrR + (wrR - elbR).Normalized * 0.052f;
             skinMesh.Append(Hand(handL, (handL - elbL).Normalized, b.ArmR, new Vec3(-1, 0, 0), sr, sg, sb));
@@ -487,7 +499,7 @@ namespace Koshk.Core
 
             // ---- hair: covers the crown and the back of the skull, leaves the face clear
             var hairMesh = new MeshData();
-            hairMesh.Append(Hair(new Vec3(head.x, 0f, head.z + 0.004f), hr, H, 0.050f, 0.042f, 0.036f));
+            hairMesh.Append(Hair(new Vec3(head.x, 0f, head.z + 0.004f), hr, H, 0.088f, 0.072f, 0.058f));
 
             if (pose.HoldNote)
             {
@@ -504,7 +516,7 @@ namespace Koshk.Core
             var shoeR = Shoe(ankR + new Vec3(0, -0.035f, -0.02f), ankR + new Vec3(0.024f, -0.035f, 0.215f), 0.108f, 0.078f, 0.10f, 0.095f, 0.10f);
 
             AddPart(parts, name + "_skin", "skin", skinMesh, pos, yaw);
-            AddPart(parts, name + "_cloth", "cloth", clothMesh, pos, yaw);
+            AddPart(parts, name + "_cloth", clothMat, clothMesh, pos, yaw);
             AddPart(parts, name + "_hair", "hair", hairMesh, pos, yaw);
             AddPart(parts, name + "_shoeL", "leather", shoeL, pos, yaw);
             AddPart(parts, name + "_shoeR", "leather", shoeR, pos, yaw);
@@ -529,7 +541,7 @@ namespace Koshk.Core
                     break;
                 case 1:
                     fig = new Figure { Height = 1.66f, Shoulder = 0.462f, Belly = 0.050f, ArmR = 0.056f, LegR = 0.074f, HeadR = 0.099f };
-                    shirt = new[] { 0.74f, 0.36f, 0.22f }; trousers = new[] { 0.30f, 0.30f, 0.33f }; skin = new[] { 0.72f, 0.58f, 0.46f };
+                    shirt = new[] { 0.26f, 0.34f, 0.46f }; trousers = new[] { 0.30f, 0.30f, 0.33f }; skin = new[] { 0.72f, 0.58f, 0.46f };
                     break;
                 default:
                     fig = new Figure { Height = 1.58f, Shoulder = 0.352f, Belly = 0.000f, ArmR = 0.040f, LegR = 0.053f, HeadR = 0.090f };
@@ -541,8 +553,9 @@ namespace Koshk.Core
                 Lean = 0.02f, ArmSwingL = -0.06f,
                 ArmSwingR = holdNote ? -0.95f : -0.10f,   // the right arm comes up to pay, note held out
                 LegSwingL = -0.04f, LegSwingR = 0.05f, HeadTurn = 0.16f, HoldNote = holdNote,
+                LongSleeves = true,
             };
-            Add(parts, "customer", fig, pose, pos, yaw, shirt, trousers, skin);
+            Add(parts, "customer", fig, pose, pos, yaw, shirt, trousers, skin, "galabeya");
         }
 
         /// <summary>Four figures: two at the counter, two crossing the street.</summary>

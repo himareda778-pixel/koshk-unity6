@@ -189,6 +189,9 @@ namespace Koshk.Core
             // the interior light spills up onto its underside.
             Add("ticketSlip", "ticketPaper", FlatFace(0.32f, 0.18f, 1f, 1f, 1f), new Vec3(-0.18f, 0.952f, -0.14f), 10f);
             Add("priceBoard", "menu", Face(0.95f, 0.70f, 1f, 1f, 1f), new Vec3(0.62f, 1.495f, -0.845f));
+            // the board's back, seen from inside the stall: a plain painted panel, not the menu read
+            // through the paper backwards. The player stands behind the counter and sees this side.
+            Add("priceBoardBack", "paintGreen", Face(0.95f, 0.70f, 1f, 1f, 1f), new Vec3(0.62f, 1.495f, -0.838f), 180f);
             Add("boardHangL", "steelDark", Box(new Vec3(0.015f, 0.14f, 0.015f), 0.004f, 2), new Vec3(0.22f, 1.915f, -0.845f));
             Add("boardHangR", "steelDark", Box(new Vec3(0.015f, 0.14f, 0.015f), 0.004f, 2), new Vec3(1.02f, 1.915f, -0.845f));
 
@@ -201,7 +204,7 @@ namespace Koshk.Core
             Ao.Bake(parts, 0.50f, 0.22f);
             parts.AddRange(People.Build());
             if (variant >= 0)
-                People.AddCustomer(parts, variant, new Vec3(-1.35f, 0f, -1.05f), 55f, holdNote);
+                People.AddCustomer(parts, variant, new Vec3(-0.55f, 0f, -1.40f), 8f, holdNote);
 
             return parts;
         }

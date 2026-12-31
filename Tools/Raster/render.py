@@ -346,8 +346,14 @@ if "hud" in scene:
     if n:
         # the authored corner is where the HUD belongs, but the camera moved and the counter now
         # sits in front of it: slide it to the nearest free rect rather than let it cover a person
-        placed["hud"] = place("hud", r[2], r[3], (r[0], r[1]), blocked)
-        print("hud moved: authored %s covered %d protected px, placed at %s" % (r, n, placed["hud"]))
+        try:
+            placed["hud"] = place("hud", r[2], r[3], (r[0], r[1]), blocked)
+            print("hud moved: authored %s covered %d protected px, placed at %s" % (r, n, placed["hud"]))
+        except SystemExit:
+            # the HUD is the screen, not scenery: if the frame has no free rect at all, it keeps its
+            # authored corner and says how much it covers rather than disappearing
+            placed["hud"] = tuple(r)
+            print("hud: no free rect in this frame; kept the authored corner %s over %d protected px" % (r, n))
     else:
         placed["hud"] = tuple(r)
     blocked.append(tuple(placed["hud"]))

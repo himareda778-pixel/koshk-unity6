@@ -244,7 +244,7 @@ static class Program
                 var scam = cam != null
                     ? CamFrom(cam, 1280, 720)
                     : new Koshk.Core.PointerCamera(new Vec3(-1.85f, 1.60f, -2.35f), new Vec3(0.05f, 1.15f, 0.10f), 42f, 1280, 720);
-                scam.Project(new Vec3(-1.35f, 1.62f, -1.05f), out speechX, out speechY);
+                scam.Project(new Vec3(-0.55f, 1.62f, -1.40f), out speechX, out speechY);
                 speechText = Koshk.Core.Hud.Speech(loop);
             }
             else
@@ -313,7 +313,8 @@ static class Program
         sb.Append("\"menu\":{\"albedo\":\"/tmp/tex/menu.raw\",\"normal\":\"/tmp/tex/menu_normal.raw\",\"rough\":\"/tmp/tex/menu_rough.raw\",\"texSize\":[384,512],\"tile\":1.0,\"metallic\":0.0,\"roughBase\":1.0,\"joints\":0.0,\"tint\":[1,1,1]},");
         sb.Append("\"glassGreen\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.3f, 0.0f, 0.35f, "[0.35,0.50,0.32]")).Append(',');
         sb.Append("\"skin\":").Append(Mat("/tmp/tex/skin/color.raw", "/tmp/tex/skin/normal.raw", "/tmp/tex/skin/rough.raw", 0.10f, 0f, 1f, "[1,1,1]")).Append(',');
-        sb.Append("\"cloth\":").Append(Mat("/tmp/tex/cloth/color.raw", "/tmp/tex/cloth/normal.raw", "/tmp/tex/cloth/rough.raw", 0.12f, 0f, 1f, "[1,1,1]")).Append(',');
+        sb.Append("\"cloth\":").Append(Mat("/tmp/tex/cloth/color.raw", "/tmp/tex/cloth/normal.raw", "/tmp/tex/cloth/rough.raw", 0.50f, 0f, 1f, "[1,1,1]")).Append(',');   // matte: 0.12 blew the sleeves to white
+        sb.Append("\"galabeya\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.55f, 0f, 1f, "[1,1,1]")).Append(',');   // flat cotton: the vertex colour carries the cloth, not the shirt texture
         sb.Append("\"hair\":{\"albedo\":\"/tmp/tex/cloth/color.raw\",\"normal\":\"/tmp/tex/cloth/normal.raw\",\"rough\":\"/tmp/tex/cloth/rough.raw\",\"tile\":0.05,\"metallic\":0.0,\"roughBase\":1.0,\"joints\":0.0,\"specScale\":0.18,\"tint\":[1,1,1]},");
         sb.Append("\"leather\":").Append(Mat("/tmp/tex/cloth/color.raw", "/tmp/tex/cloth/normal.raw", "/tmp/tex/cloth/rough.raw", 0.06f, 0.1f, 0.8f, "[1,1,1]"));
         sb.Append("},\"objects\":[");
