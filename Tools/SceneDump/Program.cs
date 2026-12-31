@@ -151,14 +151,16 @@ static class Program
         sb.Append("{\"camera\":{\"pos\":[2.90,1.58,-5.60],\"target\":[-0.60,1.15,0.30],\"fovY\":34.5,\"width\":1280,\"height\":720},");
         sb.Append("\"sun\":{\"dir\":[-0.42,-0.72,0.55],\"color\":[1.0,0.93,0.80],\"intensity\":3.0},");
         sb.Append("\"sky\":{\"zenith\":[0.34,0.46,0.62],\"horizon\":[0.74,0.70,0.63],\"ground\":[0.16,0.15,0.14],\"intensity\":0.95,\"fog\":0.009},");
-        sb.Append("\"ui\":{");
         {
-            var st = new Koshk.Core.Settings();
-            sb.Append("\"rect\":[24,460,470,236],\"title\":\"الدقة و الجودة\",\"rows\":[");
+            if (System.Array.IndexOf(args, "panel") >= 0)
+            {
+                var st = new Koshk.Core.Settings();
+            sb.Append("\"ui\":{\"rect\":[24,460,470,236],\"title\":\"الدقة و الجودة\",\"rows\":[");
             sb.Append("{\"label\":\"الدقة\",\"value\":\"").Append(Koshk.Core.Quality.ResLabel(st.Resolution)).Append("\"},");
             sb.Append("{\"label\":\"الجودة\",\"value\":\"").Append(st.Profile.Name).Append("\"}],");
             sb.Append("\"cost\":\"").Append(st.CostLine()).Append("\",");
             sb.Append("\"hint\":\"اضغط على السهم لتغيير الدقة أو الجودة\"},");
+                }
         }
         // ---- the loop, on screen: a day clock, the money, and the step the player is on. Driven by
         // the real state machine so the HUD cannot show a step the game is not in.
@@ -177,7 +179,7 @@ static class Program
             sb.Append("\"hud\":{\"rect\":[800,20,456,120],\"clock\":\"").Append(clock)
               .Append("\",\"money\":\"").Append(net).Append(" ج\",\"step\":\"").Append(step)
               .Append("\",\"fry\":\"").Append(loop.FryTimer.ToString("0.0")).Append("s\"},");
-            sb.Append("\"ticket\":{\"rect\":[980,152,276,150],\"title\":\"طلب جديد\",\"item\":\"")
+            sb.Append("\"ticket\":{\"rect\":[812,152,276,150],\"title\":\"طلب جديد\",\"item\":\"")
               .Append(loop.Current.Item).Append("\",\"price\":\"").Append(loop.Current.Price / 100).Append(" ج\"},");
         }
         sb.Append("\"lamps\":[{\"pos\":[-0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.10,1.20,0.72],\"color\":[1.0,0.90,0.74],\"intensity\":9.0,\"range\":1.0}],");

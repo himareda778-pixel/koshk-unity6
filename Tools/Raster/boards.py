@@ -143,6 +143,6 @@ if __name__ == "__main__":
     scene = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "/tmp/scene.json"))
     if "--menu" in sys.argv or len(sys.argv) == 1:
         price_board()
-    panel(scene["ui"])
+    if "ui" in scene: panel(scene["ui"])
     if "hud" in scene: hud(scene["hud"])
     if "ticket" in scene: ticket(scene["ticket"])
