@@ -100,8 +100,49 @@ def panel(ui):
     np.asarray(img.convert("RGB"), np.uint8).tofile("/tmp/tex/panel.raw")
     print("panel: %dx%d written" % (w, h))
 
+
+# ---------------------------------------------------------------- HUD and order ticket
+def hud(h):
+    x, y, w, hh = h["rect"]
+    img = Image.new("RGBA", (w, hh), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, w - 1, hh - 1], radius=10, fill=(20, 22, 26, 225), outline=(198, 166, 104, 255), width=2)
+    cream = (238, 232, 218); gold = (198, 166, 104); dim = (160, 160, 156)
+    # clock, right; money, left; the step, on its own line with the fry timer
+    rtl(d, (w - 20, 12), "الساعة", font(19), dim)
+    d.text((w - 92, 8), h["clock"], font=font(34, latin=True), fill=cream, anchor="ra")
+    rtl(d, (w - 20, 52), "الفلوس", font(19), dim)
+    rtl(d, (w - 92, 48), h["money"], font(28), cream)
+    # left column: the step, right-aligned against a fixed edge so it sits under the clock column
+    rtl(d, (214, 12), h["step"], font(30), gold)
+    d.text((214, 58), h["fry"], font=font(26, latin=True), fill=cream, anchor="ra")
+    img.save("/tmp/tex/hud.png")
+    print("hud: %dx%d written" % (w, hh))
+
+def ticket(tk):
+    x, y, w, hh = tk["rect"]
+    img = Image.new("RGBA", (w, hh), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    # a paper slip, not a screen: cream stock, dark type, a torn bottom edge
+    d.polygon([(0, 0), (w - 1, 0), (w - 1, hh - 14), (w - 24, hh - 4), (w - 52, hh - 16),
+               (w - 84, hh - 4), (w - 116, hh - 15), (w - 150, hh - 5), (w - 180, hh - 16),
+               (w - 214, hh - 6), (w - 248, hh - 15), (0, hh - 15)], fill=(238, 231, 210, 245))
+    dark = (54, 40, 28)
+    rtl(d, (w - 20, 10), tk["title"], font(22), (140, 90, 50))
+    rtl(d, (w - 20, 44), tk["item"], font(38), dark)
+    # the price is a number and a currency letter: the number in the Latin face, the letter in the
+    # Arabic one, because neither face carries both
+    num = tk["price"].split(" ")[0]
+    d.text((18, 52), num, font=font(30, latin=True), fill=(150, 74, 30), anchor="la")
+    d.text((18 + d.textlength(num, font=font(30, latin=True)) + 6, 52), "ج", font=font(26), fill=(150, 74, 30), anchor="la")
+    d.line([(18, 104), (w - 18, 104)], fill=(150, 104, 66), width=2)
+    img.save("/tmp/tex/ticket.png")
+    print("ticket: %dx%d written" % (w, hh))
+
 if __name__ == "__main__":
     scene = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "/tmp/scene.json"))
     if "--menu" in sys.argv or len(sys.argv) == 1:
         price_board()
     panel(scene["ui"])
+    if "hud" in scene: hud(scene["hud"])
+    if "ticket" in scene: ticket(scene["ticket"])

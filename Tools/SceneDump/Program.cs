@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Koshk.Core;
@@ -122,6 +123,14 @@ static class Program
         Console.WriteLine("PHASE " + loop.Phase);
     }
 
+    static void LiftBasket(List<Kiosk.Part> parts)
+    {
+        // the basket is out of the oil: the same geometry, moved, so the state is visible in the
+        // scene and not only written in the HUD
+        foreach (var part in parts)
+            if (part.Name == "fryerBasket") part.Mesh.Transform(new Vec3(0f, 0.20f, -0.10f), 0f);
+    }
+
     static string Mat(string albedo, string normal, string rough, float tile, float metallic, float roughBase, string tint, float joints = 0f)
     {
         return "{\"albedo\":\"" + albedo + "\",\"normal\":\"" + normal + "\",\"rough\":\"" + rough +
@@ -136,6 +145,7 @@ static class Program
     {
         if (args.Length > 1 && args[0] == "--lod") { LodReport(args[1]); return; }
         if (args.Length > 0 && args[0] == "--loop") { RunLoop(); return; }
+        bool fryerOut = args.Length > 1 && args[1] == "out";
         string outPath = args.Length > 0 ? args[0] : "/tmp/scene.json";
         var sb = new StringBuilder();
         sb.Append("{\"camera\":{\"pos\":[2.90,1.58,-5.60],\"target\":[-0.60,1.15,0.30],\"fovY\":34.5,\"width\":1280,\"height\":720},");
@@ -149,6 +159,26 @@ static class Program
             sb.Append("{\"label\":\"الجودة\",\"value\":\"").Append(st.Profile.Name).Append("\"}],");
             sb.Append("\"cost\":\"").Append(st.CostLine()).Append("\",");
             sb.Append("\"hint\":\"اضغط على السهم لتغيير الدقة أو الجودة\"},");
+        }
+        // ---- the loop, on screen: a day clock, the money, and the step the player is on. Driven by
+        // the real state machine so the HUD cannot show a step the game is not in.
+        {
+            var loop = new Koshk.Core.Loop(7);
+            loop.Arrive(); loop.TakeOrder(); loop.PickItem(); loop.StartFry();
+            while (loop.FryTimer < 5.2f) loop.Tick(1f / 30f);
+            if (fryerOut) { loop.Tick(0.9f); loop.StopFry(); }   // pressed again: out of the oil
+            loop.Day.RevenuePiastres = 13200; loop.Day.IngredientPiastres = 2900;
+            int mins = 8 * 60 + (int)(loop.Clock * 60f / 60f);
+            string clock = (mins / 60).ToString("00") + ":" + (mins % 60).ToString("00");
+            int net = loop.Day.NetPiastres / 100;
+            string step = loop.Phase == Koshk.Core.Phase.Frying ? "اقلي"
+                        : loop.Result == Koshk.Core.Doneness.Perfect ? "تمام"
+                        : loop.Result == Koshk.Core.Doneness.Raw ? "نيء" : "محروق";
+            sb.Append("\"hud\":{\"rect\":[800,20,456,120],\"clock\":\"").Append(clock)
+              .Append("\",\"money\":\"").Append(net).Append(" ج\",\"step\":\"").Append(step)
+              .Append("\",\"fry\":\"").Append(loop.FryTimer.ToString("0.0")).Append("s\"},");
+            sb.Append("\"ticket\":{\"rect\":[980,152,276,150],\"title\":\"طلب جديد\",\"item\":\"")
+              .Append(loop.Current.Item).Append("\",\"price\":\"").Append(loop.Current.Price / 100).Append(" ج\"},");
         }
         sb.Append("\"lamps\":[{\"pos\":[-0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.10,1.20,0.72],\"color\":[1.0,0.90,0.74],\"intensity\":9.0,\"range\":1.0}],");
         sb.Append("\"materials\":{");
@@ -186,6 +216,7 @@ static class Program
         sb.Append("},\"objects\":[");
 
         var parts = Kiosk.Build();
+        if (fryerOut) LiftBasket(parts);
         int tris = 0, verts = 0, bad = 0;
         for (int i = 0; i < parts.Count; i++)
         {
