@@ -346,10 +346,28 @@ if "hud" in scene:
     if n:
         # the authored corner is where the HUD belongs, but the camera moved and the counter now
         # sits in front of it: slide it to the nearest free rect rather than let it cover a person
-        try:
+        # the HUD is a screen element, so it belongs in a band along the top or bottom edge, never
+        # across the play area. Scan those bands only, right to left, and keep the authored corner
+        # when it is the first one that fits.
+        _bands = []
+        for _y in (r[1], 8):
+            for _x in range(W - r[2] - 8, 8, -24):
+                _bands.append((_x, _y))
+        for _y in (H - r[3] - 8, H - r[3] - 20):
+            for _x in range(W - r[2] - 8, 8, -24):
+                _bands.append((_x, _y))
+        _fit = None
+        for (_x, _y) in _bands:
+            if hits(_x, _y, r[2], r[3]) == 0:
+                _fit = (_x, _y, r[2], r[3]); break
+        if _fit is not None:
+            placed["hud"] = _fit
+            print("hud moved: authored %s covered %d protected px, placed in a corner band at %s" % (r, n, _fit))
+        else:
+          try:
             placed["hud"] = place("hud", r[2], r[3], (r[0], r[1]), blocked)
             print("hud moved: authored %s covered %d protected px, placed at %s" % (r, n, placed["hud"]))
-        except SystemExit:
+          except SystemExit:
             # the HUD is the screen, not scenery: if the frame has no free rect at all, it keeps its
             # authored corner and says how much it covers rather than disappearing
             # no free rect anywhere: the HUD gets its own corner band along the bottom edge, out

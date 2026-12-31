@@ -221,7 +221,7 @@ namespace Koshk.Core
                 }
             for (int i = 0; i + 1 < n; i++)
                 for (int j = 0; j < seg; j++)
-                    m.AddQuad(rings[i][j], rings[i][(j + 1) % seg], rings[i + 1][(j + 1) % seg], rings[i + 1][j]);
+                    m.AddQuad(rings[i][j], rings[i + 1][j], rings[i + 1][(j + 1) % seg], rings[i][(j + 1) % seg]);   // outward, to match the corrected normals
             Cap(m, rings[0], st[0], -1, r, g, bl);
             Cap(m, rings[n - 1], st[n - 1], 1, r, g, bl);
             return m;
@@ -287,7 +287,7 @@ namespace Koshk.Core
             }
             for (int i = 0; i + 1 < nape.Count; i++)
                 for (int j = 0; j + 1 < seg; j++)
-                    m.AddQuad(rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1]);   // wound outward, to match the normals: a mismatch culls the torso in Unity
+                    m.AddQuad(rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]);
             return m;
         }
 
