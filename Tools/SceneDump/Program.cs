@@ -187,7 +187,7 @@ static class Program
             if (System.Array.IndexOf(args, "panel") >= 0)
             {
                 var st = new Koshk.Core.Settings();
-                sb.Append("\"ui\":{\"rect\":[80,100,440,316],\"title\":\"الجودة و الدقة\",\"current\":\"")
+                sb.Append("\"ui\":{\"rect\":[80,100,440,296],\"title\":\"الجودة و الدقة\",\"current\":\"")
                   .Append(st.Profile.NameAr).Append("\",\"tiers\":[");
                 for (int ti = 0; ti < Koshk.Core.Quality.Count; ti++)
                 {
@@ -198,8 +198,7 @@ static class Program
                       .Append("\",\"nums\":\"").Append(Koshk.Core.Quality.Numbers(pr))
                       .Append("\",\"on\":").Append((int)st.Tier == ti ? "true" : "false").Append('}');
                 }
-                sb.Append("],\"button\":\"اضغط لتغيير الجودة\",");
-                sb.Append("\"cost\":\"").Append(st.CostLine()).Append("\"},");
+                sb.Append("],\"button\":\"اضغط لتغيير الجودة\"},");
             }
         }
         // ---- the loop, on screen: a day clock, the money, and the step the player is on. Driven by

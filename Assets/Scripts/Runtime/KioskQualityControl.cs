@@ -30,13 +30,14 @@ namespace Koshk.Runtime
         public Settings Settings = new Settings();
 
         const int DesignWidth = 1280, DesignHeight = 720;
-        const float PanelW = 560f, PanelH = 316f, PanelX = 24f, PanelY = 16f;
+        const float PanelW = 440f, PanelH = 296f, PanelX = 80f, PanelY = 100f;
 
-        object currentText, buttonText, costText;
+        object currentText, buttonText;
         readonly List<object> rowNames = new List<object>();
         readonly List<object> rowRes = new List<object>();
         readonly List<object> rowNums = new List<object>();
-        readonly List<Image> rowFills = new List<Image>();
+        readonly List<Image> rowBars = new List<Image>();
+        readonly List<Image> rowRules = new List<Image>();
         static readonly Color Cream = new Color(0.933f, 0.910f, 0.855f);
         static readonly Color Gold = new Color(0.776f, 0.651f, 0.408f);
         static readonly Color Dim = new Color(0.63f, 0.63f, 0.61f);
@@ -149,7 +150,7 @@ namespace Koshk.Runtime
             rect.sizeDelta = new Vector2(PanelW, PanelH);
             rect.anchoredPosition = new Vector2(PanelX, -PanelY);
             var bg = panelGo.AddComponent<Image>();
-            bg.color = new Color(0.102f, 0.110f, 0.125f, 0.933f);
+            bg.color = new Color(0.063f, 0.067f, 0.078f, 0.965f);
             bg.raycastTarget = false;
 
             KioskText.Label(panelGo.transform, 24f, 12f, 320f, 36f, 30, Cream, "Right", "الجودة و الدقة");
@@ -159,17 +160,32 @@ namespace Koshk.Runtime
             for (int i = 0; i < Quality.Count; i++)
             {
                 QualityProfile p = Quality.Get((Tier)i);
-                var fillGo = new GameObject("Row" + i);
-                fillGo.transform.SetParent(panelGo.transform, false);
-                var fr = fillGo.AddComponent<RectTransform>();
-                fr.anchorMin = new Vector2(0f, 1f);
-                fr.anchorMax = new Vector2(0f, 1f);
-                fr.pivot = new Vector2(0f, 1f);
-                fr.sizeDelta = new Vector2(PanelW - 12f, 56f);
-                fr.anchoredPosition = new Vector2(6f, -y + 6f);
-                var fill = fillGo.AddComponent<Image>();
-                fill.raycastTarget = false;
-                rowFills.Add(fill);
+                // the selected row is marked by a gold bar at its edge and a gold rule under it,
+                // never by a gold fill: a filled row would look like the filled button, and the row
+                // a player most needs to read would be the one with the least contrast
+                var barGo = new GameObject("Bar" + i);
+                barGo.transform.SetParent(panelGo.transform, false);
+                var br2 = barGo.AddComponent<RectTransform>();
+                br2.anchorMin = new Vector2(0f, 1f);
+                br2.anchorMax = new Vector2(0f, 1f);
+                br2.pivot = new Vector2(0f, 1f);
+                br2.sizeDelta = new Vector2(5f, 60f);
+                br2.anchoredPosition = new Vector2(PanelW - 10f, -y + 8f);
+                var bar = barGo.AddComponent<Image>();
+                bar.raycastTarget = false;
+                rowBars.Add(bar);
+
+                var ruleGo = new GameObject("Rule" + i);
+                ruleGo.transform.SetParent(panelGo.transform, false);
+                var rr = ruleGo.AddComponent<RectTransform>();
+                rr.anchorMin = new Vector2(0f, 1f);
+                rr.anchorMax = new Vector2(0f, 1f);
+                rr.pivot = new Vector2(0f, 1f);
+                rr.sizeDelta = new Vector2(PanelW - 22f, 2f);
+                rr.anchoredPosition = new Vector2(8f, -y - 53f);
+                var rule = ruleGo.AddComponent<Image>();
+                rule.raycastTarget = false;
+                rowRules.Add(rule);
 
                 rowNames.Add(KioskText.Label(panelGo.transform, PanelW - 20f - 200f, y - 2f, 200f, 34f, 24, Cream, "Right", p.NameAr));
                 rowRes.Add(KioskText.Label(panelGo.transform, 22f, y, 200f, 30f, 22, Cream, "Left", p.Width + "x" + p.Height));
@@ -200,21 +216,22 @@ namespace Koshk.Runtime
             buttonText = KioskText.Label(btnGo.transform, 0f, 9f, PanelW - 48f, 28f, 22,
                                          new Color(0.08f, 0.09f, 0.10f), "Center", "اضغط لتغيير الجودة");
 
-            costText = KioskText.Label(panelGo.transform, 20f, 292f, 400f, 20f, 14, Gold, "Left", "");
+
         }
 
         void Refresh()
         {
             KioskText.SetText(currentText, "الحالي: " + Settings.Profile.NameAr);
-            KioskText.SetText(costText, Settings.CostLine());
-            for (int i = 0; i < rowFills.Count; i++)
+
+            for (int i = 0; i < rowBars.Count; i++)
             {
                 bool on = (int)Settings.Tier == i;
-                rowFills[i].color = on ? new Color(0.776f, 0.651f, 0.408f, 0.16f) : new Color(0f, 0f, 0f, 0f);
-                var c = on ? Gold : Dim;
-                Tint(rowNames[i], on ? Cream : Dim);
-                Tint(rowRes[i], on ? Cream : Dim);
-                Tint(rowNums[i], c);
+                var mark = on ? new Color(0.776f, 0.651f, 0.408f, 1f) : new Color(0f, 0f, 0f, 0f);
+                rowBars[i].color = mark;
+                rowRules[i].color = mark;
+                Tint(rowNames[i], on ? Gold : Dim);
+                Tint(rowRes[i], on ? Gold : Cream);
+                Tint(rowNums[i], on ? Gold : Dim);
             }
         }
 

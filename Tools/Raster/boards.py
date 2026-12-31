@@ -72,7 +72,7 @@ def panel(ui):
     x, y, w, h = ui["rect"]
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle([0, 0, w - 1, h - 1], radius=10, fill=(26, 28, 32, 238), outline=(198, 166, 104, 255), width=2)
+    d.rounded_rectangle([0, 0, w - 1, h - 1], radius=10, fill=(16, 17, 20, 246), outline=(198, 166, 104, 255), width=2)
 
     cream = (238, 232, 218)
     gold = (198, 166, 104)
@@ -85,18 +85,21 @@ def panel(ui):
     yy = 64
     for t in ui["tiers"]:
         on = t["on"]
+        # the row the player is on: a gold bar at its edge and a gold rule under it, with the text
+        # kept gold on the dark panel. No gold fill, because a filled row and the filled button
+        # would then look like the same kind of thing, and the row a player most needs to read was
+        # the one that disappeared.
         if on:
-            d.rounded_rectangle([6, yy - 6, w - 7, yy + 50], radius=6, fill=(198, 166, 104, 40))
-            d.rectangle([w - 10, yy - 6, w - 6, yy + 50], fill=gold)
-        rtl(d, (w - 20, yy + 13), t["name"], font(24), cream if on else dim, anchor="rm")
-        d.text((22, yy + 13), t["res"], font=font(22, latin=True), fill=cream if on else dim, anchor="lm")
+            d.rectangle([w - 10, yy - 8, w - 5, yy + 52], fill=gold)
+            d.line([(8, yy + 53), (w - 14, yy + 53)], fill=gold, width=2)
+        rtl(d, (w - 20, yy + 13), t["name"], font(24), gold if on else dim, anchor="rm")
+        d.text((22, yy + 13), t["res"], font=font(22, latin=True), fill=gold if on else cream, anchor="lm")
         d.text((22, yy + 37), t["nums"], font=font(14, latin=True), fill=gold if on else dim, anchor="lm")
         yy += 58
 
     # the button: gold field, dark type, the full width of the panel where a thumb lands
     d.rounded_rectangle([20, 244, w - 21, 288], radius=8, fill=(198, 166, 104, 255), outline=(232, 204, 150, 255), width=2)
     rtl(d, (w // 2, 266), ui["button"], font(22), (20, 22, 26), anchor="mm")
-    d.text((20, 300), ui["cost"], font=font(14, latin=True), fill=gold, anchor="lm")
 
     img.save("/tmp/tex/panel.png")
     np.asarray(img.convert("RGB"), np.uint8).tofile("/tmp/tex/panel.raw")
