@@ -172,6 +172,7 @@ namespace Koshk.Core
             public float Lean;                    // forward lean of the upper body, radians
             public float HeadTurn;                // radians, + turns to the figure's left
             public bool HandsOnCounter;
+            public bool HandsOnWork;     // both hands forward on the worktop, for the vendor inside
         }
 
         static Vec3 RotX(Vec3 pivot, Vec3 p, float a)
@@ -400,6 +401,15 @@ namespace Koshk.Core
             Vec3 elbR = RotX(shR, shR + new Vec3(0.056f, -upper, 0.020f), pose.ArmSwingR);
             Vec3 wrL = RotX(elbL, elbL + new Vec3(-0.012f, -fore, 0.012f), pose.ArmSwingL * 0.5f);
             Vec3 wrR = RotX(elbR, elbR + new Vec3(0.012f, -fore, 0.012f), pose.ArmSwingR * 0.5f);
+            if (pose.HandsOnWork)
+            {
+                // the vendor's own worktop, local +z is forward: elbows in, forearms angled down to
+                // the worktop at 0.95 m, hands a hand's width apart so they read as two hands
+                elbL = new Vec3(-shX * 0.86f, shoulderY - 0.21f, 0.14f);
+                elbR = new Vec3(shX * 0.84f, shoulderY - 0.22f, 0.13f);
+                wrL = new Vec3(-shX * 0.42f, 0.985f, 0.40f);
+                wrR = new Vec3(shX * 0.40f, 0.985f, 0.39f);
+            }
             if (pose.HandsOnCounter)
             {
                 elbL = new Vec3(-shX * 0.95f, shoulderY - 0.24f, 0.06f);
@@ -505,7 +515,7 @@ namespace Koshk.Core
 
             // customer at the counter, hands on the worktop, leaning in
             Add(parts, "custA", medium, new Pose { Lean = 0.10f, HandsOnCounter = true, LegSwingL = 0.05f, LegSwingR = -0.04f },
-                new Vec3(-0.86f, 0f, -0.92f), 138f,
+                new Vec3(-0.60f, 0f, -0.92f), 138f,
                 new[] { 0.96f, 0.95f, 0.90f }, new[] { 0.22f, 0.22f, 0.26f }, new[] { 1.00f, 0.92f, 0.86f });
 
             // a second customer beside him, taller, one arm down
@@ -522,6 +532,11 @@ namespace Koshk.Core
             Add(parts, "walkB", youth, new Pose { LegSwingL = -0.30f, LegSwingR = 0.38f, ArmSwingL = 0.28f, ArmSwingR = -0.26f, Lean = 0.03f },
                 new Vec3(2.45f, 0f, -1.95f), -78f,
                 new[] { 0.88f, 0.88f, 0.84f }, new[] { 0.28f, 0.34f, 0.44f }, new[] { 0.88f, 0.78f, 0.70f });
+
+            // the vendor: inside, behind the fryer, facing out. Without him the stall reads as closed.
+            Add(parts, "vendor", medium, new Pose { Lean = 0.06f, HandsOnWork = true, LegSwingL = 0.03f, LegSwingR = -0.05f, HeadTurn = -0.12f },
+                new Vec3(-0.20f, 0f, 0.34f), 180f,
+                new[] { 0.93f, 0.90f, 0.83f }, new[] { 0.20f, 0.20f, 0.24f }, new[] { 0.78f, 0.66f, 0.55f });
 
             return parts;
         }

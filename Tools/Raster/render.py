@@ -241,6 +241,19 @@ drawn = 0
 if spr:
     puff = np.fromfile("/tmp/tex/puff.raw", dtype=np.uint8).reshape(128, 128, 4).astype(np.float32) / 255.0
     PA = puff[..., 3]; PR = puff[..., 0:3]
+    # A puff scatters light that reaches it, so it is lit by the warm lamps under the roof as well
+    # as by the sky. A flat tint leaves the plume the colour of the sky behind it, which is why it
+    # disappears; the lamp term is what makes it visible against a pale sky.
+    def spr_light(c):
+        n = pos - c; n = n / max(np.linalg.norm(n), 1e-6)
+        skyc = gndc + (zen - gndc) * np.clip(n[1] * 0.5 + 0.5, 0, 1)
+        l = skyc * sky_i * (0.22 + 0.40 * max(float(n[1]), 0.0))
+        l = l + sun_col * max(float(n @ L), 0.0) * 0.18
+        for lp, lc, lr in lamps:
+            d2 = float(np.sum((lp - c) ** 2))
+            l = l + lc * (0.085 / (1.0 + d2 / (lr * lr)))
+        return l
+    spr_light = [spr_light(np.array(s["p"], float)) for s in spr]
     order = sorted(range(len(spr)), key=lambda i: -float(np.linalg.norm(np.array(spr[i]["p"], float) - pos)))
     for i in order:
         sp = spr[i]; c = np.array(sp["p"], float)
@@ -264,7 +277,7 @@ if spr:
         if not m.any(): continue
         tx = np.clip((u * 127).astype(int), 0, 127); ty = np.clip((v * 127).astype(int), 0, 127)
         a = PA[ty, tx] * float(sp["a"])
-        rgb = PR[ty, tx] * np.array(sp.get("tint", [1, 1, 1]), np.float32)
+        rgb = PR[ty, tx] * np.array(sp.get("tint", [1, 1, 1]), np.float32) * spr_light[i]
         dz = depth[y0:y1, x0:x1]
         vis = m & (a > 0.004) & (z < dz + 0.05)
         if not vis.any(): continue
