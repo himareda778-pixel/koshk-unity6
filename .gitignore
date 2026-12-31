@@ -24,3 +24,6 @@
 # licence material never goes in the repo
 /.unity-license/
 *.ulf
+
+# generated scene dumps
+Tools/Package/last-scene.json
