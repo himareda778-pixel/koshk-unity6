@@ -22,6 +22,21 @@ static class Program
         for (int i = 0; i < m.V.Count; i++) { if (i > 0) sb.Append(','); sb.Append('['); Num(sb, m.C[i * 3]); sb.Append(','); Num(sb, m.C[i * 3 + 1]); sb.Append(','); Num(sb, m.C[i * 3 + 2]); sb.Append(']'); }
         sb.Append("],\"tris\":[");
         for (int i = 0; i < m.T.Count; i++) { if (i > 0) sb.Append(','); sb.Append(m.T[i]); }
+        sb.Append("],\"sprites\":[");
+        var puffs = Steam.Sample(Steam.Scene(), 3.0f);
+        for (int i = 0; i < puffs.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            var q = puffs[i];
+            sb.Append("{\"p\":[").Append(q.Pos.x.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
+              .Append(q.Pos.y.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
+              .Append(q.Pos.z.ToString("0.###", CultureInfo.InvariantCulture)).Append("],\"s\":")
+              .Append(q.Size.ToString("0.###", CultureInfo.InvariantCulture)).Append(",\"a\":")
+              .Append(q.Alpha.ToString("0.###", CultureInfo.InvariantCulture)).Append(",\"tint\":[")
+              .Append(q.Tint.x.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
+              .Append(q.Tint.y.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
+              .Append(q.Tint.z.ToString("0.###", CultureInfo.InvariantCulture)).Append("]}");
+        }
         sb.Append("]}");
     }
 
@@ -86,6 +101,21 @@ static class Program
             tris += parts[i].Mesh.TriangleCount;
             verts += parts[i].Mesh.VertexCount;
             bad += Weld.WindingErrors(parts[i].Mesh);
+        }
+        sb.Append("],\"sprites\":[");
+        var puffs = Steam.Sample(Steam.Scene(), 3.0f);
+        for (int i = 0; i < puffs.Count; i++)
+        {
+            if (i > 0) sb.Append(',');
+            var q = puffs[i];
+            sb.Append("{\"p\":[").Append(q.Pos.x.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
+              .Append(q.Pos.y.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
+              .Append(q.Pos.z.ToString("0.###", CultureInfo.InvariantCulture)).Append("],\"s\":")
+              .Append(q.Size.ToString("0.###", CultureInfo.InvariantCulture)).Append(",\"a\":")
+              .Append(q.Alpha.ToString("0.###", CultureInfo.InvariantCulture)).Append(",\"tint\":[")
+              .Append(q.Tint.x.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
+              .Append(q.Tint.y.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
+              .Append(q.Tint.z.ToString("0.###", CultureInfo.InvariantCulture)).Append("]}");
         }
         sb.Append("]}");
         System.IO.File.WriteAllText(outPath, sb.ToString());

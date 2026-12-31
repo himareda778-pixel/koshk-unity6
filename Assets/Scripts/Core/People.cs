@@ -236,15 +236,67 @@ namespace Koshk.Core
             }
         }
 
+        /// <summary>Hair as a shell over the skull: full coverage from the hairline over the crown and
+        /// down to the nape, and open at the front so the face stays clear. A cap sitting on the crown
+        /// reads as a hairpiece, which is worse than no hair at all.</summary>
+        static MeshData Hair(Vec3 baseC, float hr, float H, float r, float g, float bl)
+        {
+            float hh = 2.52f * hr;
+            float y0 = H - hh;
+            var m = new MeshData();
+
+            // crown: every angle, from the hairline up, so the top of the skull is covered all round
+            var crown = new List<Station>
+            {
+                new Station { y = y0 + 0.610f * hh, rx = 1.09f * hr, rz = 1.12f * hr },
+                new Station { y = y0 + 0.760f * hh, rx = 1.07f * hr, rz = 1.10f * hr },
+                new Station { y = y0 + 0.870f * hh, rx = 0.95f * hr, rz = 0.99f * hr },
+                new Station { y = y0 + 0.950f * hh, rx = 0.74f * hr, rz = 0.76f * hr },
+                new Station { y = y0 + 1.010f * hh, rx = 0.42f * hr, rz = 0.44f * hr },
+                new Station { y = y0 + 1.035f * hh, rx = 0.16f * hr, rz = 0.17f * hr },
+            };
+            for (int i = 0; i < crown.Count; i++) { Station s = crown[i]; s.cx = baseC.x; s.cz = baseC.z; crown[i] = s; }
+            m.Append(Loft(crown, 20, r, g, bl));
+
+            // nape: the back half only, from the hairline down to the neck
+            var nape = new List<Station>
+            {
+                new Station { y = y0 + 0.720f * hh, rx = 1.04f * hr, rz = 1.07f * hr },
+                new Station { y = y0 + 0.560f * hh, rx = 1.05f * hr, rz = 1.08f * hr },
+                new Station { y = y0 + 0.400f * hh, rx = 1.00f * hr, rz = 1.04f * hr },
+                new Station { y = y0 + 0.240f * hh, rx = 0.86f * hr, rz = 0.90f * hr },
+                new Station { y = y0 + 0.150f * hh, rx = 0.66f * hr, rz = 0.70f * hr },
+            };
+            for (int i = 0; i < nape.Count; i++) { Station s = nape[i]; s.cx = baseC.x; s.cz = baseC.z; nape[i] = s; }
+            int seg = 13;
+            float a0 = 3.05f, a1 = 6.15f;      // the back half: 175 deg to 352 deg, face left clear
+            var rings = new int[nape.Count][];
+            for (int i = 0; i < nape.Count; i++)
+            {
+                rings[i] = new int[seg];
+                for (int j = 0; j < seg; j++)
+                {
+                    float th = a0 + (a1 - a0) * j / (seg - 1);
+                    float ct = (float)Math.Cos(th), sn = (float)Math.Sin(th);
+                    rings[i][j] = m.AddVertex(new Vec3(nape[i].cx + nape[i].rx * ct, nape[i].y, nape[i].cz + nape[i].rz * sn),
+                                              new Vec3(ct, 0, sn), th * nape[i].rx, nape[i].y, r, g, bl);
+                }
+            }
+            for (int i = 0; i + 1 < nape.Count; i++)
+                for (int j = 0; j + 1 < seg; j++)
+                    m.AddQuad(rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]);
+            return m;
+        }
+
         /// <summary>A hand at 5 m is a shape, not fingers: a palm, a thumb set off to one side and a
         /// single mass for the curled fingers. Three parts read as a hand; one ellipsoid reads as a stump.</summary>
-        static MeshData Hand(Vec3 wrist, Vec3 dir, float armR, float sr, float sg, float sb)
+        static MeshData Hand(Vec3 wrist, Vec3 dir, float armR, Vec3 outward, float sr, float sg, float sb)
         {
             var m = new MeshData();
             Vec3 palmC = wrist + dir * (armR * 1.10f);
             m.Append(Ellipsoid(palmC, new Vec3(armR * 0.66f, armR * 1.25f, armR * 0.42f), 8, 6, sr, sg, sb));
-            Vec3 side = Vec3.Cross(dir, new Vec3(0, 0, 1));
-            if (side.Length < 1e-4f) side = new Vec3(1, 0, 0);
+            Vec3 side = outward - dir * Vec3.Dot(outward, dir);
+            if (side.Length < 1e-4f) side = Vec3.Cross(dir, new Vec3(0, 0, 1));
             side = side.Normalized;
             Vec3 thumbRoot = wrist + dir * (armR * 0.60f) + side * (armR * 0.55f);
             m.Append(Capsule(thumbRoot, thumbRoot + dir * (armR * 0.95f) + side * (armR * 0.30f),
@@ -386,7 +438,7 @@ namespace Koshk.Core
                 new Station { y = shoulderY - 0.055f, rx = shX * 0.97f, rz = 0.106f },
                 new Station { y = shoulderY - 0.005f, rx = shX * 0.92f, rz = 0.100f },
                 new Station { y = shoulderY + 0.040f, rx = shX * 0.56f, rz = 0.084f },
-                new Station { y = shoulderY + 0.048f, rx = 0.058f, rz = 0.054f },
+                new Station { y = shoulderY + 0.078f, rx = 0.042f, rz = 0.040f },
             };
             for (int i = 0; i < trunk.Count; i++)
             {
@@ -400,8 +452,10 @@ namespace Koshk.Core
             // ---- cloth: trunk, sleeves, trousers
             var clothMesh = new MeshData();
             clothMesh.Append(Loft(trunk, 16, cr, cg, cb));
-            clothMesh.Append(Capsule(shL + (elbL - shL) * 0.06f, shL + (elbL - shL) * 0.40f, b.ArmR * 1.12f, b.ArmR * 1.06f, 10, 3, cr, cg, cb));
-            clothMesh.Append(Capsule(shR + (elbR - shR) * 0.06f, shR + (elbR - shR) * 0.40f, b.ArmR * 1.12f, b.ArmR * 1.06f, 10, 3, cr, cg, cb));
+            clothMesh.Append(Capsule(shL + (elbL - shL) * 0.02f, shL + (elbL - shL) * 0.40f, b.ArmR * 1.10f, b.ArmR * 1.04f, 10, 3, cr, cg, cb));
+            clothMesh.Append(Capsule(shR + (elbR - shR) * 0.02f, shR + (elbR - shR) * 0.40f, b.ArmR * 1.10f, b.ArmR * 1.04f, 10, 3, cr, cg, cb));
+            clothMesh.Append(Capsule(shL + (elbL - shL) * 0.395f, shL + (elbL - shL) * 0.425f, b.ArmR * 1.07f, b.ArmR * 1.07f, 10, 2, cr * 0.94f, cg * 0.94f, cb * 0.94f));
+            clothMesh.Append(Capsule(shR + (elbR - shR) * 0.395f, shR + (elbR - shR) * 0.425f, b.ArmR * 1.07f, b.ArmR * 1.07f, 10, 2, cr * 0.94f, cg * 0.94f, cb * 0.94f));
             clothMesh.Append(Capsule(hipL, kneeL, b.LegR * 1.34f, b.LegR * 1.02f, 10, 3, tr, tg, tb));
             clothMesh.Append(Capsule(hipR, kneeR, b.LegR * 1.34f, b.LegR * 1.02f, 10, 3, tr, tg, tb));
             clothMesh.Append(Capsule(kneeL, ankL, b.LegR * 1.02f, b.LegR * 0.74f, 10, 3, tr, tg, tb));
@@ -413,18 +467,18 @@ namespace Koshk.Core
             skinMesh.Append(Head(new Vec3(head.x, 0f, head.z + 0.004f), hr, H, sr, sg, sb));
             skinMesh.Append(Capsule(new Vec3(head.x, shoulderY + 0.010f, head.z + 0.012f),
                                     new Vec3(head.x, H - hr * 1.95f, head.z + 0.004f), hr * 0.54f, hr * 0.50f, 10, 3, sr, sg, sb));
-            skinMesh.Append(Capsule(shL + (elbL - shL) * 0.40f, elbL, b.ArmR * 1.16f, b.ArmR * 0.92f, 10, 3, sr, sg, sb));
+            skinMesh.Append(Capsule(shL + (elbL - shL) * 0.36f, elbL, b.ArmR * 1.00f, b.ArmR * 0.90f, 10, 3, sr, sg, sb));
             skinMesh.Append(Capsule(elbL, wrL, b.ArmR * 0.92f, b.ArmR * 0.66f, 10, 3, sr, sg, sb));
-            skinMesh.Append(Capsule(shR + (elbR - shR) * 0.40f, elbR, b.ArmR * 1.16f, b.ArmR * 0.92f, 10, 3, sr, sg, sb));
+            skinMesh.Append(Capsule(shR + (elbR - shR) * 0.36f, elbR, b.ArmR * 1.00f, b.ArmR * 0.90f, 10, 3, sr, sg, sb));
             skinMesh.Append(Capsule(elbR, wrR, b.ArmR * 0.92f, b.ArmR * 0.66f, 10, 3, sr, sg, sb));
             Vec3 handL = wrL + (wrL - elbL).Normalized * 0.052f;
             Vec3 handR = wrR + (wrR - elbR).Normalized * 0.052f;
-            skinMesh.Append(Hand(handL, (handL - elbL).Normalized, b.ArmR, sr, sg, sb));
-            skinMesh.Append(Hand(handR, (handR - elbR).Normalized, b.ArmR, sr, sg, sb));
+            skinMesh.Append(Hand(handL, (handL - elbL).Normalized, b.ArmR, new Vec3(-1, 0, 0), sr, sg, sb));
+            skinMesh.Append(Hand(handR, (handR - elbR).Normalized, b.ArmR, new Vec3(1, 0, 0), sr, sg, sb));
 
             // ---- hair: covers the crown and the back of the skull, leaves the face clear
             var hairMesh = new MeshData();
-            hairMesh.Append(Ellipsoid(new Vec3(head.x, H - hr * 0.62f, head.z - 0.016f), new Vec3(hr * 1.00f, hr * 0.62f, hr * 1.04f), 12, 7, 0.10f, 0.085f, 0.075f));
+            hairMesh.Append(Hair(new Vec3(head.x, 0f, head.z + 0.004f), hr, H, 0.10f, 0.085f, 0.075f));
 
             // ---- shoes
             var shoeL = Shoe(ankL + new Vec3(0, -0.035f, -0.02f), ankL + new Vec3(-0.024f, -0.035f, 0.215f), 0.105f, 0.078f, 0.10f, 0.095f, 0.10f);

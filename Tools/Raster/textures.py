@@ -64,3 +64,22 @@ weave = fbm(TS, 16, 2, 401)
 h = folds * 0.78 + weave * 0.22
 cloth = np.stack([0.88 + 0.12 * (folds - 0.5) + 0.04 * (weave - 0.5)] * 3, axis=-1)
 save("cloth", cloth, normal_from_height(h, 2.4), np.repeat(0.80 + 0.12 * (1 - folds)[..., None], 3, axis=2))
+
+
+# ---- puff: a soft billboard for steam and smoke, alpha in the fourth channel
+TS2 = 128
+r = np.random.default_rng(11)
+def blob(size, cells, seed):
+    return fbm(size, cells, 3, seed)
+yy, xx = np.meshgrid(np.linspace(-1, 1, TS2), np.linspace(-1, 1, TS2), indexing="ij")
+rad = np.sqrt(xx * xx + yy * yy)
+falloff = np.clip(1.0 - rad, 0, 1) ** 1.8
+n = blob(TS2, 6, 71) * 0.55 + blob(TS2, 14, 91) * 0.45
+a = np.clip(falloff * (0.55 + 0.9 * n), 0, 1)
+shade = 0.85 + 0.30 * n
+rgba = np.stack([shade, shade, shade * 1.01, a], axis=-1)
+b = (np.clip(rgba, 0, 1) * 255).astype(np.uint8)
+pathlib.Path("/tmp/tex").mkdir(parents=True, exist_ok=True)
+b.tofile("/tmp/tex/puff.raw")
+Image.fromarray(b, mode="RGBA").save("Assets/Textures/puff.png")
+print("puff: billboard written")

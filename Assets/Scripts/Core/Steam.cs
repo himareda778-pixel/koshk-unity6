@@ -22,6 +22,7 @@ namespace Koshk.Core
             public float Alpha;     // 0..1
             public float Spin;      // radians, so the billboards are not all axis-aligned
             public int Seed;
+            public Vec3 Tint;
         }
 
         public class Source
@@ -38,6 +39,7 @@ namespace Koshk.Core
             public float Turbulence = 0.22f;
             public int Count = 26;            // puffs alive at any instant
             public float Period = 2.0f;       // seconds between emissions of one slot
+            public Vec3 Tint = new Vec3(1f, 1f, 1f);
         }
 
         static float Hash(int n)
@@ -86,7 +88,8 @@ namespace Koshk.Core
                         Size = size,
                         Alpha = alpha,
                         Spin = jr * 6.2831853f,
-                        Seed = key
+                        Seed = key,
+                        Tint = src.Tint
                     });
                 }
             }
@@ -100,10 +103,10 @@ namespace Koshk.Core
             {
                 new Source { Origin = new Vec3(-0.58f, 1.30f, 0.02f), Radius = 0.09f, Rise = 0.62f, Drift = 0.14f,
                              Life = 2.6f, Size0 = 0.06f, Size1 = 0.55f, Alpha0 = 0.50f, Turbulence = 0.26f,
-                             Count = 30, Period = 2.2f },
+                             Count = 30, Period = 2.2f, Tint = new Vec3(1.10f, 1.06f, 1.00f) },
                 new Source { Origin = new Vec3(-0.10f, 1.02f, -0.02f), Radius = 0.16f, Rise = 0.34f, Drift = 0.20f,
                              Life = 3.4f, Size0 = 0.10f, Size1 = 0.85f, Alpha0 = 0.28f, Turbulence = 0.34f,
-                             Count = 18, Period = 3.0f },
+                             Count = 18, Period = 3.0f, Tint = new Vec3(0.52f, 0.52f, 0.53f) },
             };
         }
     }
