@@ -22,7 +22,7 @@ target, a missing pipeline/input assignment, or a non-Unity binary under Assets/
 It was verified against four seeded faults (dropped .meta, preview version pin, dangling guid,
 .raw under Assets) and caught each one.
 
-## Licence holder
+## Licence holder (closed: the user declined, do not reopen)
 
 `Tools/Licence/hold.sh <state-dir> -- <command>` runs the licensing command detached in its own
 session, copies its output to hold.log, writes the live sign-in URL to url.txt, and restarts it
@@ -62,3 +62,15 @@ sun, or a ring still inside the head. One render to test.
 3. meshoptimizer LOD chain with before/after triangle counts per object.
 4. FastNoise2 structured variation between prop copies.
 5. Fix the crown rim.
+
+### frame 9 (commit f4d2835, sha d7d8fcbe8659)
+
+- 120 parts, 30,971 verts, 39,162 tris, windingErrors 0.
+- Steam: 72 puffs from 3 sources (fryer 30, grill 26, third 16), plume spans y 1.04-1.82 m,
+  sizes 0.11-0.58 m, alpha 0.00-0.38. 61/72 drawn: the rest are behind the counter or the
+  vendor, which is the depth test doing its job. Each puff is rotated by its own Spin now, so
+  the stack reads as separate wisps instead of one soft glow.
+- Hair: the crown is an ellipsoid cap (24x12) instead of a short tapering loft. The loft's top
+  cap was a near-flat disc facing the sky, and the sky ambient term lit it to pale cream. The
+  ellipsoid shades like the head does. Centre y0+0.84hh, radii 1.02/0.56/1.02 hr, pulled back
+  0.06 hr so the front stops at the hairline and the brow stays clear.
