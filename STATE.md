@@ -266,3 +266,27 @@ No multiplication sign: the Arabic face has no glyph for it, so the word عدد 
 Ingredients are charged per item now, so a two-item order no longer pays double for one item's cost:
 full day 25 served, 13 burnt, 139 EGP net. The dump no longer sets the money figure by hand; it reads
 the loop's running total, which is 0 at 08:00.
+
+## The customer (commits 28a661d, f84ca8b)
+
+`People.AddCustomer(parts, variant, pos, yaw, holdNote)` builds the person at the counter from the same
+body system as the vendor: variants differ in height, build, shirt and skin, so the next customer is not
+the same silhouette. The old static `custB` is gone: whoever is at the counter is whoever the loop says.
+`Kiosk.Build(variant, holdNote)` (variant < 0 = nobody) and `KioskRuntime.RefreshCustomer()` rebuild him
+when the loop changes his pose, so the build cannot show an empty stall while the frame shows a customer.
+`Hud.Speech(loop)` is his line per phase; it sits in the HUD, not in a bubble: the bubble never found a
+free place above his head without covering the vendor.
+`Pose.HoldNote` puts a banknote (`Boxes.RoundedBox`, material `money`) in his right hand for Served/Paid.
+Honest limit: from the counter camera it reads as a small pale slip, not as a banknote.
+
+Camera: the old counter eye-line stood where the customer stands, which is why no customer could be in
+frame. The story frames use a third-person view (-2.20,1.72,-3.30 -> -0.35,1.10,0.05, fov 42). The press
+pixel (640,368) belongs to the old camera and does not apply to this one.
+
+HUD placement rule: the authored corner (800,20) is kept when free; otherwise `render.py` slides the panel
+to the nearest free rect and prints where and why. With the first camera attempt the corner covered 2,620
+protected px (price board) and 5,259 with another. Never hand-place, never let it sit on a person.
+
+Story dump: `--story=order|wait|pay` runs the real Loop calls (Arrive, TakeOrder, PickItem, StartFry,
+tick, StopFry, Assemble, Serve, TakeMoney) and emits the HUD, the speech and the note state.
+Money in the HUD is the loop's day net: 0 until he pays, then 3 ج (6 EGP paid minus 2.60 ingredients).
