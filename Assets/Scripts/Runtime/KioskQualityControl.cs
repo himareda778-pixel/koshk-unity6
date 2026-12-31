@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -43,6 +44,7 @@ namespace Koshk.Runtime
         void Start()
         {
             if (ShowPanel) Build();
+            EnsureEventSystem();
             Apply();
             Refresh();
         }
@@ -100,6 +102,29 @@ namespace Koshk.Runtime
                 // scale lands the first time a pipeline asset is present
                 Debug.LogWarning("[kiosk] no URP asset on GraphicsSettings: render scale " +
                                  p.RenderScale.ToString("0.00") + " not applied this time.");
+            }
+        }
+
+        /// <summary>A uGUI button only receives a press when something is raycasting input at it.
+        /// A scene built from code has no EventSystem, so the panel would draw and never answer.
+        /// The input module is chosen by what is present: the Input System's module when the package
+        /// is resolved, otherwise the legacy one. Looked up by name so this file compiles either way.</summary>
+        void EnsureEventSystem()
+        {
+            if (UnityEngine.EventSystems.EventSystem.current != null) return;
+            var go = new GameObject("KioskEventSystem");
+            go.transform.SetParent(transform, false);
+            go.AddComponent<UnityEngine.EventSystems.EventSystem>();
+            var module = Type.GetType("UnityEngine.InputSystem.UI.InputSystemUIInputModule, Unity.InputSystem");
+            if (module != null)
+            {
+                go.AddComponent(module);
+                Debug.Log("[kiosk] input module: InputSystemUIInputModule");
+            }
+            else
+            {
+                go.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+                Debug.Log("[kiosk] input module: StandaloneInputModule");
             }
         }
 
