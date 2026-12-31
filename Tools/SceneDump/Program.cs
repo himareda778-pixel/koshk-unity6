@@ -163,6 +163,9 @@ static class Program
         if (args.Length > 1 && args[0] == "--lod") { LodReport(args[1]); return; }
         if (args.Length > 0 && args[0] == "--loop") { RunLoop(); return; }
         string state = args.Length > 1 ? args[1] : "fry";
+        string story = null;
+        foreach (var a in args) if (a.StartsWith("--story=")) story = a.Substring(8);
+        string speechText = null; float speechX = 0f, speechY = 0f;
         bool fryerOut = state == "out";
         float fryAt = state == "raw" ? 1.5f : (state == "out" || state == "burnt") ? 9.0f : 5.2f;
         // a close camera, so the food can be shown at a size where its colour reads
@@ -223,12 +226,36 @@ static class Program
                 }
                 cursorDown = inputStep != "aim";
             }
+            else if (story != null)
+            {
+                // the customer's own arc: he walks up and orders, he waits, then money leaves his
+                // hand. Every step is a real Loop call, so the HUD and the speech follow the state.
+                loop.Arrive();
+                if (story != "order")
+                {
+                    loop.TakeOrder(); loop.PickItem(); loop.StartFry();
+                    for (int i = 0; i < 400 && loop.FryTimer < 5.2f; i++) loop.Tick(1f / 30f);
+                }
+                if (story == "pay")
+                {
+                    loop.StopFry(); loop.Assemble(); loop.Serve(); loop.TakeMoney();
+                }
+                // the bubble sits over the customer's head, at the pixel the camera puts it
+                var scam = cam != null
+                    ? CamFrom(cam, 1280, 720)
+                    : new Koshk.Core.PointerCamera(new Vec3(-1.85f, 1.60f, -2.35f), new Vec3(0.05f, 1.15f, 0.10f), 42f, 1280, 720);
+                scam.Project(new Vec3(-1.35f, 1.62f, -1.05f), out speechX, out speechY);
+                speechText = Koshk.Core.Hud.Speech(loop);
+            }
             else
             {
                 loop.Arrive(); loop.TakeOrder(); loop.PickItem(); loop.StartFry();
                 while (loop.FryTimer < fryAt) loop.Tick(1f / 30f);
                 if (state != "fry") loop.StopFry();   // pressed again: out of the oil, too late
             }
+            if (story != null)
+                foodMatOverride = loop.Phase == Koshk.Core.Phase.CustomerAtCounter ? "foodRaw"
+                    : loop.Phase == Koshk.Core.Phase.Frying ? "foodFried" : "foodFried";
             if (inputStep != null)
                 foodMatOverride = loop.Phase == Koshk.Core.Phase.ItemPicked ? "foodRaw"
                     : loop.Phase == Koshk.Core.Phase.Frying
@@ -242,10 +269,11 @@ static class Program
             int net = loop.Day.NetPiastres / 100;
             string step = StepLabel(loop);
             if (System.Array.IndexOf(args, "--nohud") < 0) {
-            sb.Append("\"hud\":{\"rect\":[800,20,456,160],\"clock\":\"").Append(clock)
+            sb.Append("\"hud\":{\"rect\":[800,20,456,200],\"clock\":\"").Append(clock)
               .Append("\",\"money\":\"").Append(net).Append(" ج\",\"step\":\"").Append(step)
               .Append("\",\"fry\":\"").Append(loop.FryTimer.ToString("0.0"))
-              .Append("s\",\"order\":\"").Append(Koshk.Core.Hud.OrderLine(loop)).Append("\"},");
+              .Append("s\",\"order\":\"").Append(Koshk.Core.Hud.OrderLine(loop))
+              .Append("\",\"speech\":\"").Append(Koshk.Core.Hud.Speech(loop)).Append("\"},");
             if (cursorDown || inputStep == "aim")
                 sb.Append("\"cursor\":{\"x\":").Append(pointerX.ToString("0")).Append(",\"y\":").Append(pointerY.ToString("0"))
                   .Append(",\"down\":").Append(cursorDown ? "true" : "false").Append("},");
@@ -279,6 +307,7 @@ static class Program
         sb.Append("\"foodRaw\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.10f, 0f, 1f, "[2.55,2.35,1.95]")).Append(',');
         sb.Append("\"foodFried\":").Append(Mat("/tmp/tex/wf/color.raw", "/tmp/tex/wf/normal.raw", "/tmp/tex/wf/rough.raw", 0.12f, 0f, 1f, "[1.25,0.92,0.50]")).Append(',');
         sb.Append("\"foodGreen\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.15f, 0f, 1f, "[0.38,0.56,0.26]")).Append(',');
+        sb.Append("\"money\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.30f, 0.0f, 1f, "[0.62,0.56,0.34]")).Append(',');
         sb.Append("\"paper\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.12f, 0f, 1f, "[0.92,0.91,0.87]")).Append(',');
         sb.Append("\"screen\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.2f, 0.0f, 0.3f, "[0.10,0.13,0.16]")).Append(',');
         sb.Append("\"menu\":{\"albedo\":\"/tmp/tex/menu.raw\",\"normal\":\"/tmp/tex/menu_normal.raw\",\"rough\":\"/tmp/tex/menu_rough.raw\",\"texSize\":[384,512],\"tile\":1.0,\"metallic\":0.0,\"roughBase\":1.0,\"joints\":0.0,\"tint\":[1,1,1]},");
@@ -289,7 +318,7 @@ static class Program
         sb.Append("\"leather\":").Append(Mat("/tmp/tex/cloth/color.raw", "/tmp/tex/cloth/normal.raw", "/tmp/tex/cloth/rough.raw", 0.06f, 0.1f, 0.8f, "[1,1,1]"));
         sb.Append("},\"objects\":[");
 
-        var parts = Kiosk.Build();
+        var parts = story != null ? Kiosk.Build(1, story == "pay") : Kiosk.Build();
         if (fryerOut) LiftBasket(parts);
         // the food takes its colour from the loop's judgement, so the picture cannot claim a
         // doneness the state machine did not reach

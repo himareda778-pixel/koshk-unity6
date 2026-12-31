@@ -143,7 +143,7 @@ oid = np.full((H, W), -1, np.int16)
 prot_any = np.zeros((H, W), bool)
 cur_prot = np.zeros((H, W), bool)
 
-PROTECT = ("sign", "priceBoard", "boardHang", "vendor_", "custB_", "walkA_", "walkB_",
+PROTECT = ("sign", "priceBoard", "boardHang", "vendor_", "customer_", "custB_", "walkA_", "walkB_",
            "grill", "tray", "tameya", "ful", "salad", "loaf",
            "fryer", "fryerVat", "fryerBasket", "fryerHandle", "fryerItem")
 for oi, o in enumerate(objs):
@@ -344,7 +344,13 @@ if "hud" in scene:
     r = scene["hud"]["rect"]
     n = hits(r[0], r[1], r[2], r[3])
     if n:
-        raise SystemExit("overlay hud: covers %d protected px at %s" % (n, r))
+        # the authored corner is where the HUD belongs, but the camera moved and the counter now
+        # sits in front of it: slide it to the nearest free rect rather than let it cover a person
+        placed["hud"] = place("hud", r[2], r[3], (r[0], r[1]), blocked)
+        print("hud moved: authored %s covered %d protected px, placed at %s" % (r, n, placed["hud"]))
+    else:
+        placed["hud"] = tuple(r)
+    blocked.append(tuple(placed["hud"]))
     # the HUD art is painted from a scene by boards.py, so a render of a *different* scene would
     # otherwise composite a stale HUD and quietly show the wrong step. Prove the art matches.
     import hashlib as _hashlib, json as _json
@@ -354,7 +360,6 @@ if "hud" in scene:
     if _got != _want:
         raise SystemExit("stale hud art: /tmp/tex/hud.png was not drawn from this scene "
                          "(stamp %s, want %s). Run boards.py on this scene first." % (_got[:8], _want[:8]))
-    placed["hud"] = tuple(r); blocked.append(tuple(r))
 if "ticket" in scene:
     r = scene["ticket"]["rect"]
     placed["ticket"] = place("ticket", r[2], r[3], (W * 0.28, H - 200), blocked)
@@ -366,7 +371,39 @@ if "ui" in scene:
         raise SystemExit("overlay ui: covers %d protected px at %s" % (n, r))
     placed["ui"] = tuple(r); blocked.append(tuple(r))
 
-overlays = [("ui", "/tmp/tex/panel.png"), ("hud", "/tmp/tex/hud.png"), ("ticket", "/tmp/tex/ticket.png")]
+if "speech" in scene:
+    import hashlib as _h2, json as _j2
+    _want2 = _h2.sha1(_j2.dumps(scene["speech"], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    _st2 = "/tmp/tex/speech.stamp"
+    _got2 = open(_st2).read().strip() if _os.path.exists(_st2) else ""
+    if _got2 != _want2:
+        raise SystemExit("stale speech art: /tmp/tex/speech.png was not drawn from this scene "
+                         "(stamp %s, want %s). Run boards.py on this scene first." % (_got2[:8], _want2[:8]))
+    art = Image.open("/tmp/tex/speech.png")
+    sw, sh = art.size
+    ax, ay = [int(v) for v in scene["speech"]["anchor"]]
+    cand = []
+    for (dx, dy) in [(0, 0), (170, 0), (-170, 0), (340, 0), (-340, 0), (0, -70), (170, -70),
+                     (-170, -70), (340, -70), (-340, -70), (0, -140), (200, -140), (-200, -140)]:
+        cand.append((ax - sw // 2 + dx, ay - sh - 10 + dy))
+    def _clash(bx, by):
+        for _k, _r in placed.items():
+            _x, _y = _r[0], _r[1]
+            _w, _h = (_r[2], _r[3]) if len(_r) == 4 else (0, 0)
+            if bx < _x + _w and _x < bx + sw and by < _y + _h and _y < by + sh:
+                return True
+        return False
+    pick = None
+    for (bx, by) in cand:
+        bx = max(8, min(W - sw - 8, bx)); by = max(8, min(H - sh - 8, by))
+        if hits(bx, by, sw, sh) == 0 and not _clash(bx, by):
+            pick = (bx, by); break
+    if pick is None:
+        raise SystemExit("speech bubble: no free place above the customer without covering a protected object")
+    placed["speech"] = (pick[0], pick[1], sw, sh)
+
+overlays = [("ui", "/tmp/tex/panel.png"), ("hud", "/tmp/tex/hud.png"), ("ticket", "/tmp/tex/ticket.png"),
+            ("speech", "/tmp/tex/speech.png")]
 if placed:
     base = Image.fromarray(img).convert("RGBA")
     for key, path in overlays:

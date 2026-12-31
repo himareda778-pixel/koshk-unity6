@@ -101,6 +101,12 @@ def panel(ui):
     print("panel: %dx%d written" % (w, h))
 
 
+def d_textlen(txt, f):
+    tmp = Image.new("RGBA", (8, 8))
+    dd = ImageDraw.Draw(tmp)
+    return dd.textlength(txt, font=f, direction="rtl", language="ar")
+
+
 # ---------------------------------------------------------------- HUD and order ticket
 def hud(h):
     x, y, w, hh = h["rect"]
@@ -122,12 +128,37 @@ def hud(h):
         d.line([(16, 96), (w - 16, 96)], fill=(70, 72, 78), width=1)
         rtl(d, (w - 20, 104), "الطلب", font(19), dim)
         rtl(d, (w - 96, 100), h["order"], font(32), gold)
+    # what the customer says, in his own words from the loop, under the order
+    if h.get("speech"):
+        d.line([(16, 148), (w - 16, 148)], fill=(70, 72, 78), width=1)
+        rtl(d, (w - 20, 156), "الزبون", font(18), dim)
+        rtl(d, (w - 96, 154), h["speech"], font(24), cream)
     img.save("/tmp/tex/hud.png")
     # a stamp, so a render can prove the HUD art it composites was drawn from this exact scene
     import hashlib, json as _json
     open("/tmp/tex/hud.stamp", "w").write(
         hashlib.sha1(_json.dumps(h, sort_keys=True, ensure_ascii=False).encode()).hexdigest())
     print("hud: %dx%d written" % (w, hh))
+
+def speech(sp):
+    """The customer's line, in a bubble over his head. Drawn from the scene's text, so the words on
+    screen are the words the loop produced, not a caption written by hand."""
+    txt = sp["text"]
+    f = font(26)
+    tw = d_textlen(txt, f)
+    w = int(min(560, max(200, tw + 56)))
+    hh = 96
+    img = Image.new("RGBA", (w, hh), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([0, 0, w - 1, hh - 26], radius=16, fill=(248, 245, 236, 240), outline=(198, 166, 104, 255), width=2)
+    d.polygon([(w // 2 - 16, hh - 27), (w // 2 + 16, hh - 27), (w // 2 + 4, hh - 2)], fill=(248, 245, 236, 240))
+    rtl(d, (w - 26, 20), txt, f, (38, 34, 28))
+    img.save("/tmp/tex/speech.png")
+    import hashlib, json as _json
+    open("/tmp/tex/speech.stamp", "w").write(
+        hashlib.sha1(_json.dumps(sp, sort_keys=True, ensure_ascii=False).encode()).hexdigest())
+    print("speech: %dx%d written" % (w, hh))
+
 
 def ticket(tk):
     x, y, w, hh = tk["rect"]
@@ -184,4 +215,5 @@ if __name__ == "__main__":
     if "ui" in scene: panel(scene["ui"])
     if "hud" in scene: hud(scene["hud"])
     if "ticket" in scene: ticket(scene["ticket"])
+    if "speech" in scene: speech(scene["speech"])
     ticket_world()

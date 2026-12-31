@@ -44,6 +44,26 @@ namespace Koshk.Core
             return loop.Current.Item + " \u0639\u062f\u062f " + q;   // "طعمية عدد 2": only glyphs the Arabic face has
         }
 
+        /// <summary>The customer's own line, which changes with what he is doing. Empty before anyone
+        /// walks up, so the HUD never puts words in a mouth that is not there.</summary>
+        public static string Speech(Loop loop)
+        {
+            if (loop.Current == null) return "";
+            switch (loop.Phase)
+            {
+                case Phase.CustomerAtCounter:
+                    return "عايز " + loop.Current.Item + " عدد " + (loop.Current.Qty > 0 ? loop.Current.Qty : 1) + " لو سمحت";
+                case Phase.OrderTaken: return "مستعجل يا معلم";
+                case Phase.ItemPicked: return "مستني";
+                case Phase.Frying: return "مستني";
+                case Phase.Fried: return "تمام كده؟";
+                case Phase.Assembled: return "اتفضل";
+                case Phase.Served: return "خد الفلوس";
+                case Phase.Paid: return "شكراً";
+                default: return "";
+            }
+        }
+
         public static string Money(Loop loop)
         {
             return (loop.Day.NetPiastres / 100) + " ج";

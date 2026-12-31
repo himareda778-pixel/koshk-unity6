@@ -173,6 +173,7 @@ namespace Koshk.Core
             public float HeadTurn;                // radians, + turns to the figure's left
             public bool HandsOnCounter;
             public bool HandsOnWork;     // both hands forward on the worktop, for the vendor inside
+            public bool HoldNote;        // right hand out toward the counter, holding a banknote
         }
 
         static Vec3 RotX(Vec3 pivot, Vec3 p, float a)
@@ -488,6 +489,16 @@ namespace Koshk.Core
             var hairMesh = new MeshData();
             hairMesh.Append(Hair(new Vec3(head.x, 0f, head.z + 0.004f), hr, H, 0.050f, 0.042f, 0.036f));
 
+            if (pose.HoldNote)
+            {
+                // the note sits in the right hand, held out toward the counter: flat, edge-on to the
+                // street, so it reads as paper and not as a card
+                Vec3 noteC = handR + new Vec3(0.004f, 0.016f, 0.052f);
+                var note = Boxes.RoundedBox(new Vec3(0.165f, 0.005f, 0.082f), 0.0015f, 2, 0.92f, 0.84f, 0.52f);
+                for (int i = 0; i < note.V.Count; i++) note.V[i] = note.V[i] + noteC;
+                AddPart(parts, name + "_note", "money", note, pos, yaw);
+            }
+
             // ---- shoes
             var shoeL = Shoe(ankL + new Vec3(0, -0.035f, -0.02f), ankL + new Vec3(-0.024f, -0.035f, 0.215f), 0.105f, 0.078f, 0.10f, 0.095f, 0.10f);
             var shoeR = Shoe(ankR + new Vec3(0, -0.035f, -0.02f), ankR + new Vec3(0.024f, -0.035f, 0.215f), 0.108f, 0.078f, 0.10f, 0.095f, 0.10f);
@@ -505,6 +516,35 @@ namespace Koshk.Core
             parts.Add(new Kiosk.Part { Name = name, Mat = mat, Mesh = m });
         }
 
+        /// <summary>A customer standing at the counter. Variants differ in build, shirt and skin, so
+        /// the person at the counter is never the same silhouette twice.</summary>
+        public static void AddCustomer(List<Kiosk.Part> parts, int variant, Vec3 pos, float yaw, bool holdNote)
+        {
+            Figure fig; float[] shirt, trousers, skin;
+            switch (((variant % 3) + 3) % 3)
+            {
+                case 0:
+                    fig = new Figure { Height = 1.79f, Shoulder = 0.400f, Belly = 0.005f, ArmR = 0.045f, LegR = 0.058f, HeadR = 0.096f };
+                    shirt = new[] { 0.30f, 0.40f, 0.56f }; trousers = new[] { 0.22f, 0.24f, 0.28f }; skin = new[] { 0.80f, 0.69f, 0.58f };
+                    break;
+                case 1:
+                    fig = new Figure { Height = 1.66f, Shoulder = 0.462f, Belly = 0.050f, ArmR = 0.056f, LegR = 0.074f, HeadR = 0.099f };
+                    shirt = new[] { 0.74f, 0.36f, 0.22f }; trousers = new[] { 0.30f, 0.30f, 0.33f }; skin = new[] { 0.72f, 0.58f, 0.46f };
+                    break;
+                default:
+                    fig = new Figure { Height = 1.58f, Shoulder = 0.352f, Belly = 0.000f, ArmR = 0.040f, LegR = 0.053f, HeadR = 0.090f };
+                    shirt = new[] { 0.86f, 0.86f, 0.82f }; trousers = new[] { 0.26f, 0.32f, 0.44f }; skin = new[] { 0.86f, 0.75f, 0.66f };
+                    break;
+            }
+            var pose = new Pose
+            {
+                Lean = 0.02f, ArmSwingL = -0.06f,
+                ArmSwingR = holdNote ? -0.95f : -0.10f,   // the right arm comes up to pay, note held out
+                LegSwingL = -0.04f, LegSwingR = 0.05f, HeadTurn = 0.16f, HoldNote = holdNote,
+            };
+            Add(parts, "customer", fig, pose, pos, yaw, shirt, trousers, skin);
+        }
+
         /// <summary>Four figures: two at the counter, two crossing the street.</summary>
         public static List<Kiosk.Part> Build()
         {
@@ -515,19 +555,17 @@ namespace Koshk.Core
             var medium = new Figure { Height = 1.72f, Shoulder = 0.425f, Belly = 0.015f, ArmR = 0.049f, LegR = 0.063f, HeadR = 0.094f };
             var youth = new Figure { Height = 1.54f, Shoulder = 0.345f, Belly = 0.0f, ArmR = 0.040f, LegR = 0.052f, HeadR = 0.088f };
 
-            // a second customer beside him, taller, one arm down
-            Add(parts, "custB", tall, new Pose { Lean = 0.02f, ArmSwingR = -0.12f, LegSwingL = -0.03f, LegSwingR = 0.06f, HeadTurn = 0.20f },
-                new Vec3(0.84f, 0f, -1.10f), -12f,
-                new[] { 0.42f, 0.46f, 0.58f }, new[] { 0.30f, 0.29f, 0.26f }, new[] { 0.82f, 0.72f, 0.64f });
+            // the customer at the counter is not fixed scenery: he comes from AddCustomer, so the
+            // person the player serves is the person the loop says is there
 
             // passer-by crossing left to right, mid-stride
             Add(parts, "walkA", stocky, new Pose { LegSwingL = 0.42f, LegSwingR = -0.34f, ArmSwingL = -0.30f, ArmSwingR = 0.34f, Lean = 0.06f },
-                new Vec3(-2.30f, 0f, -2.35f), 92f,
+                new Vec3(-3.60f, 0f, -3.10f), 92f,
                 new[] { 0.78f, 0.42f, 0.26f }, new[] { 0.34f, 0.33f, 0.36f }, new[] { 0.94f, 0.84f, 0.76f });
 
             // and one going the other way, further back
             Add(parts, "walkB", youth, new Pose { LegSwingL = -0.30f, LegSwingR = 0.38f, ArmSwingL = 0.28f, ArmSwingR = -0.26f, Lean = 0.03f },
-                new Vec3(2.45f, 0f, -1.95f), -78f,
+                new Vec3(3.50f, 0f, -3.20f), -78f,
                 new[] { 0.88f, 0.88f, 0.84f }, new[] { 0.28f, 0.34f, 0.44f }, new[] { 0.88f, 0.78f, 0.70f });
 
             // the vendor: inside, behind the fryer, facing out. Without him the stall reads as closed.

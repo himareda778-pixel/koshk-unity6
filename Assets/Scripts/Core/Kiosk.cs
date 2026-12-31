@@ -65,7 +65,16 @@ namespace Koshk.Core
             return Weld.Cleanup(Weld.Smooth(Boxes.RoundedBox(size, edge, grid), 40f));
         }
 
+        /// <summary>The stall with nobody at the counter.</summary>
         public static List<Part> Build()
+        {
+            return Build(-1, false);
+        }
+
+        /// <summary>The same stall, with a customer at the counter when one is there. `variant`
+        /// picks which person he is, so the counter never wears the same silhouette twice; `holdNote`
+        /// puts the banknote in his hand for the moment he pays.</summary>
+        public static List<Part> Build(int variant, bool holdNote)
         {
             parts = new List<Part>();
 
@@ -191,6 +200,8 @@ namespace Koshk.Core
 
             Ao.Bake(parts, 0.50f, 0.22f);
             parts.AddRange(People.Build());
+            if (variant >= 0)
+                People.AddCustomer(parts, variant, new Vec3(-1.35f, 0f, -1.05f), 55f, holdNote);
 
             return parts;
         }
