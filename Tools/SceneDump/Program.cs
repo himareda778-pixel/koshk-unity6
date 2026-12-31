@@ -73,6 +73,55 @@ static class Program
         System.Console.WriteLine(lines.ToString().Split('\n')[lines.ToString().Split('\n').Length - 2]);
     }
 
+    static void RunLoop()
+    {
+        // A day, played by a simple bot, to prove the loop closes: arrive, take, pick, fry, judge,
+        // assemble, serve, pay. The bot's fry timing is imperfect on purpose so the raw/burnt paths
+        // are exercised rather than assumed.
+        var loop = new Koshk.Core.Loop(7);
+        var rng = new Random(3);
+        float daySeconds = 240f, dt = 1f / 30f;
+        int step = 0;
+        float fryTarget = 6f;
+        for (float t = 0; t < daySeconds; t += dt)
+        {
+            loop.Tick(dt);
+            if (loop.DayOver) break;
+            step++;
+            switch (loop.Phase)
+            {
+                case Koshk.Core.Phase.Idle:
+                    if (step % 90 == 0) loop.Arrive();
+                    break;
+                case Koshk.Core.Phase.CustomerAtCounter:
+                    loop.TakeOrder();
+                    break;
+                case Koshk.Core.Phase.OrderTaken:
+                    loop.PickItem();
+                    break;
+                case Koshk.Core.Phase.ItemPicked:
+                    loop.StartFry();
+                    fryTarget = 4.2f + (float)rng.NextDouble() * 7.0f;   // sometimes early, sometimes late
+                    break;
+                case Koshk.Core.Phase.Frying:
+                    if (loop.FryTimer >= fryTarget) loop.StopFry();
+                    break;
+                case Koshk.Core.Phase.Fried:
+                    loop.Assemble();
+                    break;
+                case Koshk.Core.Phase.Assembled:
+                    loop.Serve();
+                    break;
+                case Koshk.Core.Phase.Served:
+                    loop.TakeMoney();
+                    break;
+            }
+        }
+        loop.EndDay();
+        foreach (var line in loop.Log) Console.WriteLine(line);
+        Console.WriteLine("PHASE " + loop.Phase);
+    }
+
     static string Mat(string albedo, string normal, string rough, float tile, float metallic, float roughBase, string tint, float joints = 0f)
     {
         return "{\"albedo\":\"" + albedo + "\",\"normal\":\"" + normal + "\",\"rough\":\"" + rough +
@@ -86,6 +135,7 @@ static class Program
     static void Main(string[] args)
     {
         if (args.Length > 1 && args[0] == "--lod") { LodReport(args[1]); return; }
+        if (args.Length > 0 && args[0] == "--loop") { RunLoop(); return; }
         string outPath = args.Length > 0 ? args[0] : "/tmp/scene.json";
         var sb = new StringBuilder();
         sb.Append("{\"camera\":{\"pos\":[2.90,1.58,-5.60],\"target\":[-0.60,1.15,0.30],\"fovY\":34.5,\"width\":1280,\"height\":720},");
