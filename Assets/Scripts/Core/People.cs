@@ -236,6 +236,97 @@ namespace Koshk.Core
             }
         }
 
+        /// <summary>A hand at 5 m is a shape, not fingers: a palm, a thumb set off to one side and a
+        /// single mass for the curled fingers. Three parts read as a hand; one ellipsoid reads as a stump.</summary>
+        static MeshData Hand(Vec3 wrist, Vec3 dir, float armR, float sr, float sg, float sb)
+        {
+            var m = new MeshData();
+            Vec3 palmC = wrist + dir * (armR * 1.10f);
+            m.Append(Ellipsoid(palmC, new Vec3(armR * 0.66f, armR * 1.25f, armR * 0.42f), 8, 6, sr, sg, sb));
+            Vec3 side = Vec3.Cross(dir, new Vec3(0, 0, 1));
+            if (side.Length < 1e-4f) side = new Vec3(1, 0, 0);
+            side = side.Normalized;
+            Vec3 thumbRoot = wrist + dir * (armR * 0.60f) + side * (armR * 0.55f);
+            m.Append(Capsule(thumbRoot, thumbRoot + dir * (armR * 0.95f) + side * (armR * 0.30f),
+                             armR * 0.30f, armR * 0.26f, 7, 3, sr, sg, sb));
+            m.Append(Ellipsoid(palmC + dir * (armR * 0.95f), new Vec3(armR * 0.58f, armR * 0.46f, armR * 0.40f), 8, 5, sr, sg, sb));
+            return m;
+        }
+
+        /// <summary>
+        /// A head, built as a loft so it has a jaw and a crown rather than being an ovoid, with the
+        /// marks that make a face read at 5 m: a brow ridge, two eye sockets in its shadow, a nose that
+        /// catches light on one side, a mouth line and a shadow under the lower lip. At this distance a
+        /// face is arrangement, not detail: the marks are geometry with a darker vertex colour, so they
+        /// survive being four pixels wide. Brow and eyes must not merge into one bar, or the head reads
+        /// as a mask; the brow sits above the sockets with a clear gap.
+        /// </summary>
+        static MeshData Head(Vec3 baseC, float hr, float H, float sr, float sg, float sb)
+        {
+            float hh = 2.52f * hr;
+            float y0 = H - hh;
+            var st = new List<Station>
+            {
+                new Station { y = y0 + 0.00f * hh, rx = 0.40f * hr, rz = 0.44f * hr },
+                new Station { y = y0 + 0.14f * hh, rx = 0.60f * hr, rz = 0.70f * hr },
+                new Station { y = y0 + 0.30f * hh, rx = 0.80f * hr, rz = 0.87f * hr },
+                new Station { y = y0 + 0.46f * hh, rx = 0.92f * hr, rz = 0.96f * hr },
+                new Station { y = y0 + 0.62f * hh, rx = 0.95f * hr, rz = 0.99f * hr },
+                new Station { y = y0 + 0.78f * hh, rx = 0.89f * hr, rz = 0.93f * hr },
+                new Station { y = y0 + 0.90f * hh, rx = 0.70f * hr, rz = 0.74f * hr },
+                new Station { y = y0 + 0.98f * hh, rx = 0.34f * hr, rz = 0.36f * hr },
+            };
+            for (int i = 0; i < st.Count; i++)
+            {
+                Station s = st[i];
+                s.cx = baseC.x;
+                s.cz = baseC.z;
+                st[i] = s;
+            }
+            var m = Loft(st, 20, sr, sg, sb);
+
+            // the face surface at a height: interpolate the same profile the loft uses, or the marks
+            // end up buried inside the skull and the face disappears
+            float Front(float u)
+            {
+                for (int i = 0; i + 1 < st.Count; i++)
+                {
+                    float a = (st[i].y - y0) / hh, b = (st[i + 1].y - y0) / hh;
+                    if (u >= a && u <= b)
+                    {
+                        float f = (u - a) / Math.Max(1e-5f, b - a);
+                        return baseC.z + (st[i].rz + (st[i + 1].rz - st[i].rz) * f);
+                    }
+                }
+                return baseC.z + 0.9f * hr;
+            }
+            float dark = 0.045f;
+
+            // brow ridge, then the sockets a clear gap below it
+            m.Append(Capsule(new Vec3(baseC.x - 0.40f * hr, y0 + 0.680f * hh, Front(0.68f) - 0.062f * hr),
+                             new Vec3(baseC.x + 0.40f * hr, y0 + 0.680f * hh, Front(0.68f) - 0.062f * hr),
+                             0.055f * hr, 0.055f * hr, 8, 3, sr * 0.86f, sg * 0.83f, sb * 0.81f));
+            for (int s = -1; s <= 1; s += 2)
+            {
+                m.Append(Ellipsoid(new Vec3(baseC.x + s * 0.34f * hr, y0 + 0.575f * hh, Front(0.575f) - 0.012f * hr),
+                                   new Vec3(0.17f * hr, 0.095f * hr, 0.040f * hr), 8, 5, dark, dark * 0.9f, dark * 0.85f));
+                // ears, so the head has a silhouette from the side
+                m.Append(Ellipsoid(new Vec3(baseC.x + s * 0.93f * hr, y0 + 0.520f * hh, baseC.z - 0.02f * hr),
+                                   new Vec3(0.10f * hr, 0.20f * hr, 0.13f * hr), 8, 5, sr * 0.97f, sg * 0.93f, sb * 0.90f));
+            }
+            // nose: one lit plane, one shaded, and a soft tip
+            m.Append(Capsule(new Vec3(baseC.x, y0 + 0.600f * hh, Front(0.60f) - 0.040f * hr),
+                             new Vec3(baseC.x, y0 + 0.430f * hh, Front(0.43f) + 0.100f * hr),
+                             0.080f * hr, 0.120f * hr, 8, 3, sr * 1.05f, sg * 1.03f, sb * 1.01f));
+            // mouth line, and the shadow under the lower lip
+            m.Append(Capsule(new Vec3(baseC.x - 0.30f * hr, y0 + 0.300f * hh, Front(0.30f) - 0.012f * hr),
+                             new Vec3(baseC.x + 0.30f * hr, y0 + 0.300f * hh, Front(0.30f) - 0.012f * hr),
+                             0.032f * hr, 0.032f * hr, 8, 3, dark * 2.0f, dark * 1.5f, dark * 1.3f));
+            m.Append(Ellipsoid(new Vec3(baseC.x, y0 + 0.225f * hh, Front(0.225f) - 0.020f * hr),
+                               new Vec3(0.22f * hr, 0.055f * hr, 0.030f * hr), 8, 4, sr * 0.55f, sg * 0.52f, sb * 0.50f));
+            return m;
+        }
+
         /// <summary>One figure, as parts: skin, cloth, hair, shoes. Joints are placed first, then the
         /// trunk is lofted through them and the limbs are capsules whose end radius matches the joint
         /// they leave, so nothing floats and no joint pinches.</summary>
@@ -257,8 +348,8 @@ namespace Koshk.Core
             Vec3 head = RotX(hip, new Vec3(0, headY, 0), lean);
 
             float upper = 0.180f * H, fore = 0.160f * H;
-            Vec3 elbL = RotX(shL, shL + new Vec3(-0.038f, -upper, 0.012f), pose.ArmSwingL);
-            Vec3 elbR = RotX(shR, shR + new Vec3(0.038f, -upper, 0.012f), pose.ArmSwingR);
+            Vec3 elbL = RotX(shL, shL + new Vec3(-0.056f, -upper, 0.020f), pose.ArmSwingL);
+            Vec3 elbR = RotX(shR, shR + new Vec3(0.056f, -upper, 0.020f), pose.ArmSwingR);
             Vec3 wrL = RotX(elbL, elbL + new Vec3(-0.012f, -fore, 0.012f), pose.ArmSwingL * 0.5f);
             Vec3 wrR = RotX(elbR, elbR + new Vec3(0.012f, -fore, 0.012f), pose.ArmSwingR * 0.5f);
             if (pose.HandsOnCounter)
@@ -309,8 +400,8 @@ namespace Koshk.Core
             // ---- cloth: trunk, sleeves, trousers
             var clothMesh = new MeshData();
             clothMesh.Append(Loft(trunk, 16, cr, cg, cb));
-            clothMesh.Append(Capsule(shL, elbL, b.ArmR * 1.30f, b.ArmR * 1.02f, 10, 3, cr, cg, cb));
-            clothMesh.Append(Capsule(shR, elbR, b.ArmR * 1.30f, b.ArmR * 1.02f, 10, 3, cr, cg, cb));
+            clothMesh.Append(Capsule(shL + (elbL - shL) * 0.06f, shL + (elbL - shL) * 0.40f, b.ArmR * 1.12f, b.ArmR * 1.06f, 10, 3, cr, cg, cb));
+            clothMesh.Append(Capsule(shR + (elbR - shR) * 0.06f, shR + (elbR - shR) * 0.40f, b.ArmR * 1.12f, b.ArmR * 1.06f, 10, 3, cr, cg, cb));
             clothMesh.Append(Capsule(hipL, kneeL, b.LegR * 1.34f, b.LegR * 1.02f, 10, 3, tr, tg, tb));
             clothMesh.Append(Capsule(hipR, kneeR, b.LegR * 1.34f, b.LegR * 1.02f, 10, 3, tr, tg, tb));
             clothMesh.Append(Capsule(kneeL, ankL, b.LegR * 1.02f, b.LegR * 0.74f, 10, 3, tr, tg, tb));
@@ -319,19 +410,21 @@ namespace Koshk.Core
             // ---- skin: head, neck, forearms, hands
             float hr = b.HeadR;
             var skinMesh = new MeshData();
-            skinMesh.Append(Ellipsoid(new Vec3(head.x, H - hr * 1.26f, head.z + 0.004f), new Vec3(hr * 0.96f, hr * 1.26f, hr * 1.06f), 16, 10, sr, sg, sb));
-            skinMesh.Append(Capsule(new Vec3(head.x, shoulderY - 0.045f, head.z + 0.010f),
-                                    new Vec3(head.x, H - hr * 1.62f, head.z + 0.004f), hr * 0.82f, hr * 0.70f, 10, 3, sr, sg, sb));
-            skinMesh.Append(Capsule(elbL, wrL, b.ArmR * 1.00f, b.ArmR * 0.70f, 10, 3, sr, sg, sb));
-            skinMesh.Append(Capsule(elbR, wrR, b.ArmR * 1.00f, b.ArmR * 0.70f, 10, 3, sr, sg, sb));
+            skinMesh.Append(Head(new Vec3(head.x, 0f, head.z + 0.004f), hr, H, sr, sg, sb));
+            skinMesh.Append(Capsule(new Vec3(head.x, shoulderY + 0.010f, head.z + 0.012f),
+                                    new Vec3(head.x, H - hr * 1.95f, head.z + 0.004f), hr * 0.54f, hr * 0.50f, 10, 3, sr, sg, sb));
+            skinMesh.Append(Capsule(shL + (elbL - shL) * 0.40f, elbL, b.ArmR * 1.16f, b.ArmR * 0.92f, 10, 3, sr, sg, sb));
+            skinMesh.Append(Capsule(elbL, wrL, b.ArmR * 0.92f, b.ArmR * 0.66f, 10, 3, sr, sg, sb));
+            skinMesh.Append(Capsule(shR + (elbR - shR) * 0.40f, elbR, b.ArmR * 1.16f, b.ArmR * 0.92f, 10, 3, sr, sg, sb));
+            skinMesh.Append(Capsule(elbR, wrR, b.ArmR * 0.92f, b.ArmR * 0.66f, 10, 3, sr, sg, sb));
             Vec3 handL = wrL + (wrL - elbL).Normalized * 0.052f;
             Vec3 handR = wrR + (wrR - elbR).Normalized * 0.052f;
-            skinMesh.Append(Ellipsoid(handL, new Vec3(0.030f, 0.062f, 0.024f), 8, 6, sr, sg, sb));
-            skinMesh.Append(Ellipsoid(handR, new Vec3(0.030f, 0.062f, 0.024f), 8, 6, sr, sg, sb));
+            skinMesh.Append(Hand(handL, (handL - elbL).Normalized, b.ArmR, sr, sg, sb));
+            skinMesh.Append(Hand(handR, (handR - elbR).Normalized, b.ArmR, sr, sg, sb));
 
             // ---- hair: covers the crown and the back of the skull, leaves the face clear
             var hairMesh = new MeshData();
-            hairMesh.Append(Ellipsoid(new Vec3(head.x, H - hr * 1.26f + hr * 0.40f, head.z - 0.012f), new Vec3(hr * 1.00f, hr * 0.86f, hr * 1.08f), 12, 7, 0.10f, 0.085f, 0.075f));
+            hairMesh.Append(Ellipsoid(new Vec3(head.x, H - hr * 0.62f, head.z - 0.016f), new Vec3(hr * 1.00f, hr * 0.62f, hr * 1.04f), 12, 7, 0.10f, 0.085f, 0.075f));
 
             // ---- shoes
             var shoeL = Shoe(ankL + new Vec3(0, -0.035f, -0.02f), ankL + new Vec3(-0.024f, -0.035f, 0.215f), 0.105f, 0.078f, 0.10f, 0.095f, 0.10f);
@@ -362,7 +455,7 @@ namespace Koshk.Core
 
             // customer at the counter, hands on the worktop, leaning in
             Add(parts, "custA", medium, new Pose { Lean = 0.10f, HandsOnCounter = true, LegSwingL = 0.05f, LegSwingR = -0.04f },
-                new Vec3(-0.88f, 0f, -0.86f), 8f,
+                new Vec3(-0.86f, 0f, -0.92f), 138f,
                 new[] { 0.96f, 0.95f, 0.90f }, new[] { 0.22f, 0.22f, 0.26f }, new[] { 1.00f, 0.92f, 0.86f });
 
             // a second customer beside him, taller, one arm down
