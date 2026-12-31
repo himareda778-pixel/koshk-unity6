@@ -38,11 +38,27 @@ processes), and survival across an agent turn boundary (the process is running n
 
 ## Visual state
 
-Frame 5 (`/downloads/frame-05.png`, commit ea78975): 100 parts, 19,891 verts, 18,866 tris,
-windingErrors 0, price board legible with Western digits, hung clear of the shelves.
-Rasteriser-only pixels; geometry measurements come from the same Kiosk.Core code Unity compiles.
+Frame 8 (commit c9c4e66): 120 parts, 30,555 verts, 38,010 tris, windingErrors 0.
+Four posed figures with lofted heads, faces (brow, sockets, nose, mouth, under-lip shadow),
+hair as a crown loft plus a nape shell, tapered sleeves with a cuff fold, hands with a thumb.
 
-## Not started
+Open defect: on the back-viewed customer the top of the skull shows a thin light rim where the
+hair shell's last rings meet. Front figure is clean. Suspect the shell's top cap disc catching the
+sun, or a ring still inside the head. One render to test.
 
-Unity adapter layer (`Assets/Scripts/Unity/*.cs`), resolution/quality control, meshoptimizer LODs,
-FastNoise2 variation, Effekseer, Material Maker-style generated maps, a scene, people, steam.
+## In the tree but not in a frame yet
+
+- `Assets/Scripts/Core/Steam.cs`: deterministic particle simulation, fryer + grill sources
+  (rise, drift, turbulence, tint), sampled at t=3 s into 48 billboards. Effekseer path not wired.
+- `/tmp/tex/puff.raw` + `Assets/Textures/puff.png`: the billboard.
+- SceneDump emits a `sprites` array; render.py does not composite it yet.
+
+## Next
+
+1. Composite the sprites in render.py (depth-tested alpha blend, sorted far to near) and put the
+   steam in a frame.
+2. Resolution/quality control: runtime render-scale and quality-level switch, honest about cost,
+   shown on screen in a frame.
+3. meshoptimizer LOD chain with before/after triangle counts per object.
+4. FastNoise2 structured variation between prop copies.
+5. Fix the crown rim.
