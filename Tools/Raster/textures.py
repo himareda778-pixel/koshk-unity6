@@ -74,8 +74,8 @@ def blob(size, cells, seed):
 yy, xx = np.meshgrid(np.linspace(-1, 1, TS2), np.linspace(-1, 1, TS2), indexing="ij")
 rad = np.sqrt(xx * xx + yy * yy)
 falloff = np.clip(1.0 - rad, 0, 1) ** 1.8
-n = blob(TS2, 6, 71) * 0.55 + blob(TS2, 14, 91) * 0.45
-a = np.clip(falloff * (0.55 + 0.9 * n), 0, 1)
+n = blob(TS2, 5, 71) * 0.45 + blob(TS2, 11, 91) * 0.40 + blob(TS2, 24, 121) * 0.15
+a = np.clip(falloff ** 1.90 * (0.35 + 1.55 * n), 0, 1)
 shade = 0.85 + 0.30 * n
 rgba = np.stack([shade, shade, shade * 1.01, a], axis=-1)
 b = (np.clip(rgba, 0, 1) * 255).astype(np.uint8)

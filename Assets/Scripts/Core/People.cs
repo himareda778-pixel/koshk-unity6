@@ -245,18 +245,14 @@ namespace Koshk.Core
             float y0 = H - hh;
             var m = new MeshData();
 
-            // crown: every angle, from the hairline up, so the top of the skull is covered all round
-            var crown = new List<Station>
-            {
-                new Station { y = y0 + 0.610f * hh, rx = 1.09f * hr, rz = 1.12f * hr },
-                new Station { y = y0 + 0.760f * hh, rx = 1.07f * hr, rz = 1.10f * hr },
-                new Station { y = y0 + 0.870f * hh, rx = 0.95f * hr, rz = 0.99f * hr },
-                new Station { y = y0 + 0.950f * hh, rx = 0.74f * hr, rz = 0.76f * hr },
-                new Station { y = y0 + 1.010f * hh, rx = 0.42f * hr, rz = 0.44f * hr },
-                new Station { y = y0 + 1.035f * hh, rx = 0.16f * hr, rz = 0.17f * hr },
-            };
-            for (int i = 0; i < crown.Count; i++) { Station s = crown[i]; s.cx = baseC.x; s.cz = baseC.z; crown[i] = s; }
-            m.Append(Loft(crown, 20, r, g, bl));
+            // crown: an ellipsoid cap over the cranium, from the hairline up. An ellipsoid is the
+            // primitive whose shading is already proven by the head itself; a loft over a short,
+            // strongly tapering span shades like a flat lid no matter how the rings are placed.
+            // Centre pulled back and down so the front of the cap stops at the hairline (0.78hh) and
+            // leaves the brow ridge clear: at brow height its front reach is 0.77hr against the brow's
+            // 0.90hr. Top sits 0.21hr above the skull, side clearance 0.07hr, back 0.06hr.
+            m.Append(Ellipsoid(new Vec3(baseC.x, y0 + 0.84f * hh, baseC.z - 0.06f * hr),
+                               new Vec3(1.02f * hr, 0.56f * hr, 1.02f * hr), 24, 12, r, g, bl));
 
             // nape: the back half only, from the hairline down to the neck
             var nape = new List<Station>
@@ -478,7 +474,7 @@ namespace Koshk.Core
 
             // ---- hair: covers the crown and the back of the skull, leaves the face clear
             var hairMesh = new MeshData();
-            hairMesh.Append(Hair(new Vec3(head.x, 0f, head.z + 0.004f), hr, H, 0.10f, 0.085f, 0.075f));
+            hairMesh.Append(Hair(new Vec3(head.x, 0f, head.z + 0.004f), hr, H, 0.050f, 0.042f, 0.036f));
 
             // ---- shoes
             var shoeL = Shoe(ankL + new Vec3(0, -0.035f, -0.02f), ankL + new Vec3(-0.024f, -0.035f, 0.215f), 0.105f, 0.078f, 0.10f, 0.095f, 0.10f);

@@ -101,12 +101,15 @@ namespace Koshk.Core
         {
             return new List<Source>
             {
-                new Source { Origin = new Vec3(-0.58f, 1.30f, 0.02f), Radius = 0.09f, Rise = 0.62f, Drift = 0.14f,
-                             Life = 2.6f, Size0 = 0.06f, Size1 = 0.55f, Alpha0 = 0.50f, Turbulence = 0.26f,
-                             Count = 30, Period = 2.2f, Tint = new Vec3(1.10f, 1.06f, 1.00f) },
-                new Source { Origin = new Vec3(-0.10f, 1.02f, -0.02f), Radius = 0.16f, Rise = 0.34f, Drift = 0.20f,
-                             Life = 3.4f, Size0 = 0.10f, Size1 = 0.85f, Alpha0 = 0.28f, Turbulence = 0.34f,
-                             Count = 18, Period = 3.0f, Tint = new Vec3(0.52f, 0.52f, 0.53f) },
+                new Source { Origin = new Vec3(-0.58f, 1.32f, 0.02f), Radius = 0.10f, Rise = 0.78f, Drift = 0.20f,
+                             Life = 3.0f, Size0 = 0.07f, Size1 = 0.46f, Alpha0 = 0.38f, Turbulence = 0.30f,
+                             Count = 30, Period = 2.4f, Tint = new Vec3(0.95f, 0.95f, 0.96f) },
+                new Source { Origin = new Vec3(-0.10f, 1.03f, -0.02f), Radius = 0.20f, Rise = 0.46f, Drift = 0.26f,
+                             Life = 4.0f, Size0 = 0.10f, Size1 = 0.62f, Alpha0 = 0.34f, Turbulence = 0.36f,
+                             Count = 26, Period = 3.2f, Tint = new Vec3(0.55f, 0.55f, 0.56f) },
+                new Source { Origin = new Vec3(0.62f, 1.02f, 0.06f), Radius = 0.05f, Rise = 0.58f, Drift = 0.16f,
+                             Life = 2.4f, Size0 = 0.05f, Size1 = 0.40f, Alpha0 = 0.26f, Turbulence = 0.22f,
+                             Count = 16, Period = 2.0f, Tint = new Vec3(0.93f, 0.93f, 0.94f) },
             };
         }
     }

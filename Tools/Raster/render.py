@@ -41,6 +41,7 @@ for name, m in scene["materials"].items():
         "tint": np.array(m.get("tint", [1, 1, 1]), np.float32),
         "roughBase": m.get("roughBase", 1.0),
         "joints": m.get("joints", 0.0),
+        "specScale": m.get("specScale", 1.0),
     }
 
 def sample(t, u, v):
@@ -202,7 +203,7 @@ for o in objs:
         g = (NdotL / (NdotL * (1 - k) + k)) * (NdotV / (NdotV * (1 - k) + k))
         F0 = 0.04 * (1 - metal) + alb * metal
         F = F0 + (1 - F0) * ((1 - VdotH) ** 5)[..., None]
-        spec = (d_ggx * g)[..., None] * F / np.maximum(4 * NdotL * NdotV, 1e-4)[..., None]
+        spec = (d_ggx * g)[..., None] * F / np.maximum(4 * NdotL * NdotV, 1e-4)[..., None] * mat["specScale"]
         diff = alb * (1 - metal) / np.pi
         sh = shadow_at(Pw)
         direct = (diff + spec) * sun_col * NdotL[..., None] * sh[..., None]
@@ -222,7 +223,7 @@ for o in objs:
             gg = (ndl / (ndl * (1 - k) + k)) * (NdotV / (NdotV * (1 - k) + k))
             Fl = F0 + (1 - F0) * ((1 - vdh) ** 5)[..., None]
             sp = (dggx * gg)[..., None] * Fl / np.maximum(4 * ndl * NdotV, 1e-4)[..., None]
-            lit = lit + (alb * (1 - metal) / np.pi + sp) * lcol * (ndl * att)[..., None]
+            lit = lit + (alb * (1 - metal) / np.pi + sp * mat["specScale"]) * lcol * (ndl * att)[..., None]
         # distance haze so the ground does not run to a hard horizon
         dist = np.linalg.norm(Pw - pos[None, None, :], axis=-1)[..., None]
         hz = 1 - np.exp(-dist * fog)
@@ -231,8 +232,50 @@ for o in objs:
         color[y0:y1, x0:x1][hit] = lit[hit]
         depth[y0:y1, x0:x1][hit] = zpix[hit]
 
+# ---------------------------------------------------------------- sprites (steam, smoke)
+# Camera-facing billboards from Koshk.Core/Steam.cs, alpha-blended back to front and depth
+# tested against the geometry, so a plume in front of the fryer is in front of the fryer and
+# the part of it behind the counter is not drawn.
+spr = scene.get("sprites", [])
+drawn = 0
+if spr:
+    puff = np.fromfile("/tmp/tex/puff.raw", dtype=np.uint8).reshape(128, 128, 4).astype(np.float32) / 255.0
+    PA = puff[..., 3]; PR = puff[..., 0:3]
+    order = sorted(range(len(spr)), key=lambda i: -float(np.linalg.norm(np.array(spr[i]["p"], float) - pos)))
+    for i in order:
+        sp = spr[i]; c = np.array(sp["p"], float)
+        d = c - pos; z = float(d @ fwd)
+        if z <= 0.05: continue
+        sx = float(d @ right) / z * (H / 2) / fy + W / 2
+        sy = H / 2 - float(d @ up) / z * (H / 2) / fy
+        rad = max(1.5, (sp["s"] * 0.5) / z * (H / 2) / fy)
+        x0 = max(int(sx - rad) - 1, 0); x1 = min(int(sx + rad) + 2, W)
+        y0 = max(int(sy - rad) - 1, 0); y1 = min(int(sy + rad) + 2, H)
+        if x0 >= x1 or y0 >= y1: continue
+        gx, gy = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+        u = (gx - sx) / (2 * rad) + 0.5; v = 0.5 - (gy - sy) / (2 * rad)
+        # each puff carries its own spin: without it every sprite shows the same silhouette and
+        # the stack reads as one soft blob instead of separate wisps
+        if sp.get("spin"):
+            ca, sa = np.cos(sp["spin"]), np.sin(sp["spin"])
+            du, dv = u - 0.5, v - 0.5
+            u, v = du * ca - dv * sa + 0.5, du * sa + dv * ca + 0.5
+        m = (u >= 0) & (u <= 1) & (v >= 0) & (v <= 1)
+        if not m.any(): continue
+        tx = np.clip((u * 127).astype(int), 0, 127); ty = np.clip((v * 127).astype(int), 0, 127)
+        a = PA[ty, tx] * float(sp["a"])
+        rgb = PR[ty, tx] * np.array(sp.get("tint", [1, 1, 1]), np.float32)
+        dz = depth[y0:y1, x0:x1]
+        vis = m & (a > 0.004) & (z < dz + 0.05)
+        if not vis.any(): continue
+        sub = color[y0:y1, x0:x1]
+        aa = a[vis][:, None]
+        sub[vis] = sub[vis] * (1 - aa) + rgb[vis] * aa
+        color[y0:y1, x0:x1] = sub
+        drawn += 1
+
 color = aces(color * 1.25)
 img = (lin2srgb(color) * 255).astype(np.uint8)
 Image.fromarray(img).save(out_path)
-print("wrote %s  %dx%d  objects=%d  tris=%d  covered=%.0f%%" % (
-    out_path, W, H, len(objs), sum(len(o["T"]) for o in objs), 100.0 * (depth < 1e8).mean()))
+print("wrote %s  %dx%d  objects=%d  tris=%d  sprites=%d/%d  covered=%.0f%%" % (
+    out_path, W, H, len(objs), sum(len(o["T"]) for o in objs), drawn, len(spr), 100.0 * (depth < 1e8).mean()))

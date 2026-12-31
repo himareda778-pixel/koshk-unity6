@@ -35,7 +35,8 @@ static class Program
               .Append(q.Alpha.ToString("0.###", CultureInfo.InvariantCulture)).Append(",\"tint\":[")
               .Append(q.Tint.x.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
               .Append(q.Tint.y.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
-              .Append(q.Tint.z.ToString("0.###", CultureInfo.InvariantCulture)).Append("]}");
+              .Append(q.Tint.z.ToString("0.###", CultureInfo.InvariantCulture)).Append("],\"spin\":")
+              .Append(q.Spin.ToString("0.###", CultureInfo.InvariantCulture)).Append("}");
         }
         sb.Append("]}");
     }
@@ -88,7 +89,7 @@ static class Program
         sb.Append("\"glassGreen\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.3f, 0.0f, 0.35f, "[0.35,0.50,0.32]")).Append(',');
         sb.Append("\"skin\":").Append(Mat("/tmp/tex/skin/color.raw", "/tmp/tex/skin/normal.raw", "/tmp/tex/skin/rough.raw", 0.10f, 0f, 1f, "[1,1,1]")).Append(',');
         sb.Append("\"cloth\":").Append(Mat("/tmp/tex/cloth/color.raw", "/tmp/tex/cloth/normal.raw", "/tmp/tex/cloth/rough.raw", 0.12f, 0f, 1f, "[1,1,1]")).Append(',');
-        sb.Append("\"hair\":").Append(Mat("/tmp/tex/skin/color.raw", "/tmp/tex/skin/normal.raw", "/tmp/tex/skin/rough.raw", 0.04f, 0f, 1f, "[1,1,1]")).Append(',');
+        sb.Append("\"hair\":{\"albedo\":\"/tmp/tex/cloth/color.raw\",\"normal\":\"/tmp/tex/cloth/normal.raw\",\"rough\":\"/tmp/tex/cloth/rough.raw\",\"tile\":0.05,\"metallic\":0.0,\"roughBase\":1.0,\"joints\":0.0,\"specScale\":0.18,\"tint\":[1,1,1]},");
         sb.Append("\"leather\":").Append(Mat("/tmp/tex/cloth/color.raw", "/tmp/tex/cloth/normal.raw", "/tmp/tex/cloth/rough.raw", 0.06f, 0.1f, 0.8f, "[1,1,1]"));
         sb.Append("},\"objects\":[");
 
@@ -115,7 +116,8 @@ static class Program
               .Append(q.Alpha.ToString("0.###", CultureInfo.InvariantCulture)).Append(",\"tint\":[")
               .Append(q.Tint.x.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
               .Append(q.Tint.y.ToString("0.###", CultureInfo.InvariantCulture)).Append(',')
-              .Append(q.Tint.z.ToString("0.###", CultureInfo.InvariantCulture)).Append("]}");
+              .Append(q.Tint.z.ToString("0.###", CultureInfo.InvariantCulture)).Append("],\"spin\":")
+              .Append(q.Spin.ToString("0.###", CultureInfo.InvariantCulture)).Append("}");
         }
         sb.Append("]}");
         System.IO.File.WriteAllText(outPath, sb.ToString());
