@@ -235,3 +235,16 @@ of noise written in C#, and it must be described that way.
    states side by side in the frame if needed.
 3. The customer's order as a ticket.
 4. Noise variation, then the rest of the design document.
+
+## The ticket as world geometry (commit 5eaa5f2)
+
+`Kiosk.cs`: `Add("ticketSlip","ticketPaper",FlatFace(0.32f,0.18f,...), new Vec3(-0.18f,0.952f,-0.14f), 10f)`.
+The overlay ticket is gone from the dump. `boards.py ticket_world()` writes `/tmp/tex/ticket_world.raw`
+plus `Assets/Textures/ticket.png`. `ticketPaper` tint is 0.22,0.21,0.19: at 0.52 the worktop lamp blew it
+to near-white and the print disappeared.
+Measured at the counter camera: 4,735 px, box (302,585)-(501,634) = 200x50 px, luma mean 219.1, p5 154.6,
+p95 229.8. The mask is the diff between a black-tint and a paper-tint render of the same camera, so it sees
+only what the slip changes; it cannot judge whether print is legible.
+Trick worth keeping: to prove a material is live, set its tint to black and re-render. If the thing
+disappears it was that material; if not, you are looking at something else (or a stale texture).
+Next: the customer walking up and ordering, then money leaving his hand.
