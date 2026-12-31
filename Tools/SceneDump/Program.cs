@@ -58,7 +58,7 @@ static class Program
         sb.Append("{\"camera\":{\"pos\":[2.90,1.58,-5.60],\"target\":[-0.60,1.15,0.30],\"fovY\":34.5,\"width\":1280,\"height\":720},");
         sb.Append("\"sun\":{\"dir\":[-0.42,-0.72,0.55],\"color\":[1.0,0.93,0.80],\"intensity\":3.0},");
         sb.Append("\"sky\":{\"zenith\":[0.34,0.46,0.62],\"horizon\":[0.74,0.70,0.63],\"ground\":[0.16,0.15,0.14],\"intensity\":0.95,\"fog\":0.009},");
-        sb.Append("\"lamps\":[{\"pos\":[-0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1}],");
+        sb.Append("\"lamps\":[{\"pos\":[-0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.10,1.20,0.72],\"color\":[1.0,0.90,0.74],\"intensity\":9.0,\"range\":1.0}],");
         sb.Append("\"materials\":{");
         sb.Append("\"wood\":").Append(Mat("/tmp/tex/wf/color.raw", "/tmp/tex/wf/normal.raw", "/tmp/tex/wf/rough.raw", 0.55f, 0f, 1f, "[1,1,1]")).Append(',');
         sb.Append("\"concrete\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 1.2f, 0f, 1f, "[0.28,0.27,0.25]", 0.6f)).Append(',');

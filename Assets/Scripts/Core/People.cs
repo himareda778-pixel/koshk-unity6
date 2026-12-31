@@ -349,7 +349,7 @@ namespace Koshk.Core
                 }
                 return baseC.z + 0.9f * hr;
             }
-            float dark = 0.045f;
+            float dark = 0.085f;
 
             // brow ridge, then the sockets a clear gap below it
             m.Append(Capsule(new Vec3(baseC.x - 0.40f * hr, y0 + 0.680f * hh, Front(0.68f) - 0.062f * hr),
@@ -357,8 +357,10 @@ namespace Koshk.Core
                              0.055f * hr, 0.055f * hr, 8, 3, sr * 0.86f, sg * 0.83f, sb * 0.81f));
             for (int s = -1; s <= 1; s += 2)
             {
-                m.Append(Ellipsoid(new Vec3(baseC.x + s * 0.34f * hr, y0 + 0.575f * hh, Front(0.575f) - 0.012f * hr),
-                                   new Vec3(0.17f * hr, 0.095f * hr, 0.040f * hr), 8, 5, dark, dark * 0.9f, dark * 0.85f));
+                // eye: shallow, narrow, and softer than a socket cut. A deep dark pocket reads as a
+                // mask at 6 m, which is exactly where the vendor stands.
+                m.Append(Ellipsoid(new Vec3(baseC.x + s * 0.33f * hr, y0 + 0.575f * hh, Front(0.575f) - 0.006f * hr),
+                                   new Vec3(0.125f * hr, 0.062f * hr, 0.022f * hr), 10, 6, dark, dark * 0.92f, dark * 0.88f));
                 // ears, so the head has a silhouette from the side
                 m.Append(Ellipsoid(new Vec3(baseC.x + s * 0.93f * hr, y0 + 0.520f * hh, baseC.z - 0.02f * hr),
                                    new Vec3(0.10f * hr, 0.20f * hr, 0.13f * hr), 8, 5, sr * 0.97f, sg * 0.93f, sb * 0.90f));
@@ -515,7 +517,7 @@ namespace Koshk.Core
 
             // customer at the counter, hands on the worktop, leaning in
             Add(parts, "custA", medium, new Pose { Lean = 0.10f, HandsOnCounter = true, LegSwingL = 0.05f, LegSwingR = -0.04f },
-                new Vec3(-0.60f, 0f, -0.92f), 138f,
+                new Vec3(-0.95f, 0f, -0.92f), 138f,
                 new[] { 0.96f, 0.95f, 0.90f }, new[] { 0.22f, 0.22f, 0.26f }, new[] { 1.00f, 0.92f, 0.86f });
 
             // a second customer beside him, taller, one arm down

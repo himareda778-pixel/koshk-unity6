@@ -101,7 +101,7 @@ namespace Koshk.Core
         {
             return new List<Source>
             {
-                new Source { Origin = new Vec3(-0.58f, 1.32f, 0.02f), Radius = 0.10f, Rise = 0.78f, Drift = 0.20f,
+                new Source { Origin = new Vec3(-0.72f, 1.32f, 0.02f), Radius = 0.07f, Rise = 0.78f, Drift = 0.05f,
                              Life = 3.0f, Size0 = 0.07f, Size1 = 0.46f, Alpha0 = 0.38f, Turbulence = 0.30f,
                              Count = 30, Period = 2.4f, Tint = new Vec3(0.95f, 0.95f, 0.96f) },
                 new Source { Origin = new Vec3(-0.10f, 1.03f, -0.02f), Radius = 0.20f, Rise = 0.46f, Drift = 0.26f,
