@@ -289,6 +289,20 @@ if spr:
 
 color = aces(color * 1.25)
 img = (lin2srgb(color) * 255).astype(np.uint8)
+
+# ---------------------------------------------------------------- overlay (quality control)
+# Drawn after tone mapping, in display space, because it is UI: it must not be lit, toned or
+# fogged by the scene. The scene stays visible around and behind it.
+ui = scene.get("ui")
+if ui:
+    import os
+    if os.path.exists("/tmp/tex/panel.png"):
+        pan = Image.open("/tmp/tex/panel.png").convert("RGBA")
+        x, y, w, h = ui["rect"]
+        x, y = int(x), int(y)
+        base = Image.fromarray(img).convert("RGBA")
+        base.alpha_composite(pan, (x, y))
+        img = np.asarray(base.convert("RGB"))
 Image.fromarray(img).save(out_path)
 print("wrote %s  %dx%d  objects=%d  tris=%d  sprites=%d/%d  covered=%.0f%%" % (
     out_path, W, H, len(objs), sum(len(o["T"]) for o in objs), drawn, len(spr), 100.0 * (depth < 1e8).mean()))

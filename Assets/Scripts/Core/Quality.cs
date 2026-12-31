@@ -21,7 +21,8 @@ namespace Koshk.Core
 
     public struct QualityProfile
     {
-        public string Name;         // what the panel says
+        public string Name;         // Latin, for the panel value
+        public string NameAr;       // Arabic, for the label line
         public float RenderScale;   // fraction of the output resolution the scene renders at
         public int Msaa;            // 0, 2 or 4 samples
         public float ShadowDistance;
@@ -54,19 +55,19 @@ namespace Koshk.Core
         {
             new QualityProfile
             {
-                Name = "منخفض  Low", RenderScale = 0.75f, Msaa = 0, ShadowDistance = 15f,
+                Name = "Low", NameAr = "منخفض", RenderScale = 0.75f, Msaa = 0, ShadowDistance = 15f,
                 Cascades = 1, ShadowRes = 1024, ParticleScale = 0.6f, Aniso = 1,
                 Ssao = false, Bloom = false, LodBias = 0.7f,
             },
             new QualityProfile
             {
-                Name = "متوسط  Medium", RenderScale = 1.00f, Msaa = 2, ShadowDistance = 25f,
+                Name = "Medium", NameAr = "متوسط", RenderScale = 1.00f, Msaa = 2, ShadowDistance = 25f,
                 Cascades = 2, ShadowRes = 2048, ParticleScale = 1.0f, Aniso = 4,
                 Ssao = true, Bloom = true, LodBias = 1.0f,
             },
             new QualityProfile
             {
-                Name = "عالي  High", RenderScale = 1.00f, Msaa = 4, ShadowDistance = 40f,
+                Name = "High", NameAr = "عالي", RenderScale = 1.00f, Msaa = 4, ShadowDistance = 40f,
                 Cascades = 4, ShadowRes = 4096, ParticleScale = 1.4f, Aniso = 8,
                 Ssao = true, Bloom = true, LodBias = 1.3f,
             },
@@ -123,7 +124,7 @@ namespace Koshk.Core
             int[] r = Resolution;
             QualityProfile p = Profile;
             float px = r[0] * p.RenderScale * r[1] * p.RenderScale;
-            return string.Format("{0:0} ألف بكسل · ظل {1:0.0}x · بخار {2:0}%",
+            return string.Format("{0:0} Kpx   ·   shadow {1:0.0}x   ·   steam {2:0}%",
                                  px / 1000f, p.ShadowCost(), p.ParticleScale * 100f);
         }
 
