@@ -139,8 +139,9 @@ dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)
 t_sky = np.clip(dirs[..., 1] * 0.5 + 0.5, 0, 1)[..., None]
 color = (gndc + (zen - gndc) * t_sky) * sky_i
 depth = np.full((H, W), 1e9, np.float32)
+oid = np.full((H, W), -1, np.int16)
 
-for o in objs:
+for oi, o in enumerate(objs):
     mat = mats[o["mat"]]
     V, N, UV, C, T = o["V"], o["N"], o["UV"], o["C"], o["T"]
     for tri in T:
@@ -231,6 +232,7 @@ for o in objs:
 
         color[y0:y1, x0:x1][hit] = lit[hit]
         depth[y0:y1, x0:x1][hit] = zpix[hit]
+        oid[y0:y1, x0:x1][hit] = oi
 
 # ---------------------------------------------------------------- sprites (steam, smoke)
 # Camera-facing billboards from Koshk.Core/Steam.cs, alpha-blended back to front and depth
@@ -290,20 +292,69 @@ if spr:
 color = aces(color * 1.25)
 img = (lin2srgb(color) * 255).astype(np.uint8)
 
-# ---------------------------------------------------------------- overlay (quality control)
-# Drawn after tone mapping, in display space, because it is UI: it must not be lit, toned or
-# fogged by the scene. The scene stays visible around and behind it.
+# ---------------------------------------------------------------- overlay placement
+# Nothing drawn may cover the sign, the price board or a person. Each overlay rect is chosen
+# against a measured mask of those objects, not by eye, and a rect that lands on one fails the
+# render instead of shipping. The ticket goes on the pavement in front of the counter, the one
+# large empty region in this frame.
+PROTECT = ("sign", "priceBoard", "boardHang", "vendor_", "custB_", "walkA_", "walkB_")
+prot = np.zeros((H, W), bool)
+for oi, o in enumerate(objs):
+    if o["name"].startswith(PROTECT):
+        prot |= (oid == oi)
+_ii = np.zeros((H + 1, W + 1), np.int64)
+_ii[1:, 1:] = np.cumsum(np.cumsum(prot.astype(np.int64), 0), 1)
+def hits(x, y, w, h):
+    return int(_ii[y + h, x + w] - _ii[y, x + w] - _ii[y + h, x] + _ii[y, x])
+def overlap(a, b):
+    return not (a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0] or a[1] + a[3] <= b[1] or b[1] + b[3] <= a[1])
+def place(name, w, h, target, blocked):
+    best = None
+    for y in range(0, H - h + 1, 6):
+        for x in range(0, W - w + 1, 6):
+            if hits(x, y, w, h):
+                continue
+            if any(overlap((x, y, w, h), b) for b in blocked):
+                continue
+            d = (x + w / 2 - target[0]) ** 2 + (y + h / 2 - target[1]) ** 2
+            if best is None or d < best[0]:
+                best = (d, x, y)
+    if best is None:
+        raise SystemExit("overlay %s: no free rect in the frame" % name)
+    return (best[1], best[2], w, h)
+
 import os as _os
+placed = {}
+blocked = []
+# the HUD keeps its authored corner, but it is checked, not trusted
+if "hud" in scene:
+    r = scene["hud"]["rect"]
+    n = hits(r[0], r[1], r[2], r[3])
+    if n:
+        raise SystemExit("overlay hud: covers %d protected px at %s" % (n, r))
+    placed["hud"] = tuple(r); blocked.append(tuple(r))
+if "ticket" in scene:
+    r = scene["ticket"]["rect"]
+    placed["ticket"] = place("ticket", r[2], r[3], (W * 0.5, H - 95), blocked)
+    blocked.append(placed["ticket"])
+if "ui" in scene:
+    r = scene["ui"]["rect"]
+    n = hits(r[0], r[1], r[2], r[3])
+    if n:
+        raise SystemExit("overlay ui: covers %d protected px at %s" % (n, r))
+    placed["ui"] = tuple(r); blocked.append(tuple(r))
+
 overlays = [("ui", "/tmp/tex/panel.png"), ("hud", "/tmp/tex/hud.png"), ("ticket", "/tmp/tex/ticket.png")]
-if any(k in scene for k, _ in overlays):
+if placed:
     base = Image.fromarray(img).convert("RGBA")
     for key, path in overlays:
-        blk = scene.get(key)
-        if not blk or not _os.path.exists(path):
+        if key not in placed or not _os.path.exists(path):
             continue
         art = Image.open(path).convert("RGBA")
-        base.alpha_composite(art, (int(blk["rect"][0]), int(blk["rect"][1])))
+        r = placed[key]
+        base.alpha_composite(art, (int(r[0]), int(r[1])))
     img = np.asarray(base.convert("RGB"))
+    print("overlays: " + "  ".join("%s %s" % (k, v) for k, v in placed.items()))
 Image.fromarray(img).save(out_path)
 print("wrote %s  %dx%d  objects=%d  tris=%d  sprites=%d/%d  covered=%.0f%%" % (
     out_path, W, H, len(objs), sum(len(o["T"]) for o in objs), drawn, len(spr), 100.0 * (depth < 1e8).mean()))

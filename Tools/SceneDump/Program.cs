@@ -128,7 +128,8 @@ static class Program
         // the basket is out of the oil: the same geometry, moved, so the state is visible in the
         // scene and not only written in the HUD
         foreach (var part in parts)
-            if (part.Name == "fryerBasket") part.Mesh.Transform(new Vec3(0f, 0.20f, -0.10f), 0f);
+            if (part.Name == "fryerBasket" || part.Name.StartsWith("fryerItem"))
+                part.Mesh.Transform(new Vec3(0f, 0.20f, -0.10f), 0f);
     }
 
     static string Mat(string albedo, string normal, string rough, float tile, float metallic, float roughBase, string tint, float joints = 0f)
@@ -168,7 +169,7 @@ static class Program
             var loop = new Koshk.Core.Loop(7);
             loop.Arrive(); loop.TakeOrder(); loop.PickItem(); loop.StartFry();
             while (loop.FryTimer < 5.2f) loop.Tick(1f / 30f);
-            if (fryerOut) { loop.Tick(0.9f); loop.StopFry(); }   // pressed again: out of the oil
+            if (fryerOut) { while (loop.FryTimer < 9.0f) loop.Tick(1f / 30f); loop.StopFry(); }   // pressed again: out of the oil, too late
             loop.Day.RevenuePiastres = 13200; loop.Day.IngredientPiastres = 2900;
             int mins = 8 * 60 + (int)(loop.Clock * 60f / 60f);
             string clock = (mins / 60).ToString("00") + ":" + (mins % 60).ToString("00");
@@ -205,6 +206,7 @@ static class Program
         sb.Append("\"oil\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.25f, 0.0f, 0.35f, "[0.88,0.60,0.16]")).Append(',');
         sb.Append("\"foodBread\":").Append(Mat("/tmp/tex/wood/color.raw", "/tmp/tex/wood/normal.raw", "/tmp/tex/wood/rough.raw", 0.22f, 0f, 1f, "[1.45,1.10,0.80]")).Append(',');
         sb.Append("\"foodDark\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.18f, 0f, 1f, "[0.46,0.32,0.20]")).Append(',');
+        sb.Append("\"foodRaw\":").Append(Mat("/tmp/tex/wf/color.raw", "/tmp/tex/wf/normal.raw", "/tmp/tex/wf/rough.raw", 0.10f, 0f, 1f, "[1.55,1.34,0.96]")).Append(',');
         sb.Append("\"foodFried\":").Append(Mat("/tmp/tex/wf/color.raw", "/tmp/tex/wf/normal.raw", "/tmp/tex/wf/rough.raw", 0.12f, 0f, 1f, "[1.25,0.92,0.50]")).Append(',');
         sb.Append("\"foodGreen\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.15f, 0f, 1f, "[0.38,0.56,0.26]")).Append(',');
         sb.Append("\"paper\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.12f, 0f, 1f, "[0.92,0.91,0.87]")).Append(',');
@@ -219,6 +221,19 @@ static class Program
 
         var parts = Kiosk.Build();
         if (fryerOut) LiftBasket(parts);
+        // the food takes its colour from the loop's judgement, so the picture cannot claim a
+        // doneness the state machine did not reach
+        {
+            var probe = new Koshk.Core.Loop(7);
+            probe.Arrive(); probe.TakeOrder(); probe.PickItem(); probe.StartFry();
+            while (probe.FryTimer < (fryerOut ? 9.0f : 5.2f)) probe.Tick(1f / 30f);
+            if (fryerOut) probe.StopFry();
+            string foodMat = probe.Phase == Koshk.Core.Phase.Frying
+                ? (probe.FryTimer < 4.0f ? "foodRaw" : "foodFried")
+                : probe.Result == Koshk.Core.Doneness.Burnt ? "foodDark"
+                : probe.Result == Koshk.Core.Doneness.Raw ? "foodRaw" : "foodFried";
+            foreach (var part in parts) if (part.Name.StartsWith("fryerItem")) part.Mat = foodMat;
+        }
         int tris = 0, verts = 0, bad = 0;
         for (int i = 0; i < parts.Count; i++)
         {

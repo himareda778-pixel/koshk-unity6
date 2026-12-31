@@ -114,6 +114,15 @@ namespace Koshk.Core
             Add("fryerBasket", "steel", Box(new Vec3(0.30f, 0.10f, 0.24f), 0.006f), new Vec3(-0.58f, 1.30f, 0.02f));
             Add("fryerHandle", "steel", Box(new Vec3(0.04f, 0.04f, 0.30f), 0.006f), new Vec3(-0.58f, 1.34f, -0.18f));
 
+            // six pieces in the basket. They are real geometry so the press has something to act on:
+            // the same six are re-coloured raw -> golden -> black by the loop's doneness, and they
+            // travel with the basket when it comes out of the oil.
+            for (int i = 0; i < 6; i++)
+                Add("fryerItem" + i, "foodRaw",
+                    Sphere(0.031f + (i % 3) * 0.0015f),
+                    new Vec3(-0.58f + (i % 3 - 1) * 0.082f, 1.352f, 0.02f + (i / 3 - 0.5f) * 0.085f),
+                    i * 37f);
+
             // trays with food, each one a different thing so the row is not a copy
             Tray("tray0", 0.10f, -0.08f);
             Tray("tray1", 0.56f, -0.08f);
