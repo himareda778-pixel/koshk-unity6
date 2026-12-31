@@ -128,24 +128,7 @@ static class Program
     static string foodMatOverride;
     static float pointerX, pointerY;
 
-    static string StepLabel(Koshk.Core.Loop loop)
-    {
-        switch (loop.Phase)
-        {
-            case Koshk.Core.Phase.Idle: return "استنى";
-            case Koshk.Core.Phase.CustomerAtCounter: return "خد الطلب";
-            case Koshk.Core.Phase.OrderTaken: return "جهز الصنف";
-            case Koshk.Core.Phase.ItemPicked: return "اضغط القلاية";
-            case Koshk.Core.Phase.Frying: return "اقلي";
-            case Koshk.Core.Phase.Fried:
-                return loop.Result == Koshk.Core.Doneness.Perfect ? "تمام"
-                     : loop.Result == Koshk.Core.Doneness.Raw ? "نيء" : "محروق";
-            case Koshk.Core.Phase.Assembled: return "سلم";
-            case Koshk.Core.Phase.Served: return "خد الفلوس";
-            case Koshk.Core.Phase.Paid: return "خلصت";
-            default: return "خلص اليوم";
-        }
-    }
+    static string StepLabel(Koshk.Core.Loop loop) { return Koshk.Core.Hud.Step(loop); }
 
     static Koshk.Core.PointerCamera CamFrom(string cam, int w, int h)
     {

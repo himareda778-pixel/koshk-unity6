@@ -114,9 +114,30 @@ because Unity's screen origin is bottom-left). Both compile against the real 600
 (`TARGET=library bash Tools/compile-check.sh /tmp/runtime.dll Assets/Scripts/Core/*.cs
 Assets/Scripts/Runtime/*.cs`). NOT run in the editor: no licence, so "compiles" is the proof.
 
+
+## HUD in the build (this commit)
+
+`Assets/Scripts/Core/Hud.cs` owns the HUD strings (step, clock, money, fry timer) so the offline
+dump and the Unity canvas cannot disagree; the dump now delegates to it and produces a
+byte-identical scene (`StepLabel` -> `Koshk.Core.Hud.Step`).
+`Assets/Scripts/Runtime/KioskHud.cs` builds the same 456x120 panel at runtime, right-aligned at
+-24,-20 in a 1280x720 reference resolution, with CanvasScaler scaling. Text component is looked up
+by name: `RTLTMPro.RTLTextMeshPro` when the package resolves (correct Arabic shaping and order),
+else TMP with a warning. Nothing in it needs the package to compile.
+`Assets/Scripts/Runtime/KioskPointerSurface.cs` is the EventSystem adapter: `IPointerDownHandler`
+plus a bootstrap that creates the EventSystem, a screen-space canvas (sortingOrder -100, under the
+HUD) and a full-screen transparent raycast surface.
+
+Compile check for the runtime scripts (UnityEngine.UI is in the template libcache):
+  UI=/tmp/unity/Editor/Data/Resources/PackageManager/ProjectTemplates/libcache/com.unity.template.urp-blank-17.3.2/ScriptAssemblies/UnityEngine.UI.dll
+  EXTRA_REFS="$UI" TARGET=library bash Tools/compile-check.sh /tmp/runtime.dll Assets/Scripts/Core/*.cs Assets/Scripts/Runtime/*.cs
+
+Not verified: anything that needs the editor to run. No licence (the user declined), so no live
+click has ever driven `Press.At`; the adapter compiles and is the same call path as the frames.
+
 ## Next
 1. The ticket onto the counter as real geometry on the counter surface, not a screen overlay.
-2. The HUD as a real uGUI canvas (it is still painted by the rasteriser only).
+2. The ticket as real geometry on the counter instead of a screen overlay.
 3. Re-inspect and send the play pair (frame 15a/15b) re-rendered with the moved board; the files
    in /tmp are regenerated but were not inspected before the run ended.
 
