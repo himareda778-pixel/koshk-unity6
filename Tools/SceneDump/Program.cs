@@ -41,6 +41,27 @@ static class Program
         sb.Append("]}");
     }
 
+    static void LodReport(string path)
+    {
+        var parts = Koshk.Core.Kiosk.Build();
+        var lines = new System.Text.StringBuilder();
+        int t0 = 0, t1 = 0, t3 = 0;
+        foreach (var part in parts)
+        {
+            int tris = part.Mesh.T.Count / 3;
+            t0 += tris;
+            // people drop hard, the stall keeps its detail: at street distance a customer is a
+            // silhouette, and a 6 mm bevel on a crate is not
+            float cell = part.Name.StartsWith("cust") || part.Name.StartsWith("walk") || part.Name.StartsWith("vendor") ? 0.045f : 0.030f;
+            var chain = Koshk.Core.Lod.Chain(part.Mesh, cell, 2);
+            t1 += (chain.Count > 1 ? chain[1].T.Count / 3 : chain[0].T.Count / 3); t3 += chain[chain.Count - 1].T.Count / 3;
+            lines.AppendLine(Koshk.Core.Lod.Report(part.Name, chain));
+        }
+        lines.AppendLine(string.Format("TOTAL {0} tris -> LOD1 {1} ({2:0.0}%) -> LOD2 {3} ({4:0.0}%)", t0, t1, 100.0 * t1 / t0, t3, 100.0 * t3 / t0));
+        System.IO.File.WriteAllText(path, lines.ToString());
+        System.Console.WriteLine(lines.ToString().Split('\n')[lines.ToString().Split('\n').Length - 2]);
+    }
+
     static string Mat(string albedo, string normal, string rough, float tile, float metallic, float roughBase, string tint, float joints = 0f)
     {
         return "{\"albedo\":\"" + albedo + "\",\"normal\":\"" + normal + "\",\"rough\":\"" + rough +
@@ -53,6 +74,7 @@ static class Program
 
     static void Main(string[] args)
     {
+        if (args.Length > 1 && args[0] == "--lod") { LodReport(args[1]); return; }
         string outPath = args.Length > 0 ? args[0] : "/tmp/scene.json";
         var sb = new StringBuilder();
         sb.Append("{\"camera\":{\"pos\":[2.90,1.58,-5.60],\"target\":[-0.60,1.15,0.30],\"fovY\":34.5,\"width\":1280,\"height\":720},");
