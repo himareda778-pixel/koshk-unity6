@@ -515,11 +515,6 @@ namespace Koshk.Core
             var medium = new Figure { Height = 1.72f, Shoulder = 0.425f, Belly = 0.015f, ArmR = 0.049f, LegR = 0.063f, HeadR = 0.094f };
             var youth = new Figure { Height = 1.54f, Shoulder = 0.345f, Belly = 0.0f, ArmR = 0.040f, LegR = 0.052f, HeadR = 0.088f };
 
-            // customer at the counter, hands on the worktop, leaning in
-            Add(parts, "custA", medium, new Pose { Lean = 0.10f, HandsOnCounter = true, LegSwingL = 0.05f, LegSwingR = -0.04f },
-                new Vec3(-0.95f, 0f, -0.92f), 138f,
-                new[] { 0.96f, 0.95f, 0.90f }, new[] { 0.22f, 0.22f, 0.26f }, new[] { 1.00f, 0.92f, 0.86f });
-
             // a second customer beside him, taller, one arm down
             Add(parts, "custB", tall, new Pose { Lean = 0.02f, ArmSwingR = -0.12f, LegSwingL = -0.03f, LegSwingR = 0.06f, HeadTurn = 0.20f },
                 new Vec3(0.84f, 0f, -1.10f), -12f,
