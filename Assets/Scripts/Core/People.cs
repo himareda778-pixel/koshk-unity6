@@ -212,7 +212,11 @@ namespace Koshk.Core
                     int ip = i + 1 < n ? i + 1 : i, im = i > 0 ? i - 1 : i;
                     Vec3 du = m.V[rings[i][(j + 1) % seg]] - m.V[rings[i][(j + seg - 1) % seg]];
                     Vec3 dv = m.V[rings[ip][j]] - m.V[rings[im][j]];
-                    Vec3 nn = Vec3.Cross(du, dv);
+                    // dv x du, not du x dv: with the ring wound counter-clockwise in x/z and dv up
+                    // the body, du x dv points at the axis, which shaded every torso and head from
+                    // the inside and left the flat capsule limbs looking like white sleeves on a
+                    // dark trunk. The cross order is the whole bug.
+                    Vec3 nn = Vec3.Cross(dv, du);
                     m.N[rings[i][j]] = nn.Length > 1e-6f ? nn.Normalized : new Vec3(0, 1, 0);
                 }
             for (int i = 0; i + 1 < n; i++)
@@ -283,7 +287,7 @@ namespace Koshk.Core
             }
             for (int i = 0; i + 1 < nape.Count; i++)
                 for (int j = 0; j + 1 < seg; j++)
-                    m.AddQuad(rings[i][j], rings[i][j + 1], rings[i + 1][j + 1], rings[i + 1][j]);
+                    m.AddQuad(rings[i][j], rings[i + 1][j], rings[i + 1][j + 1], rings[i][j + 1]);   // wound outward, to match the normals: a mismatch culls the torso in Unity
             return m;
         }
 

@@ -204,7 +204,7 @@ namespace Koshk.Core
             Ao.Bake(parts, 0.50f, 0.22f);
             parts.AddRange(People.Build());
             if (variant >= 0)
-                People.AddCustomer(parts, variant, new Vec3(-0.55f, 0f, -1.40f), 8f, holdNote);
+                People.AddCustomer(parts, variant, new Vec3(-0.62f, 0f, -1.95f), 8f, holdNote);
 
             return parts;
         }

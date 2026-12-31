@@ -352,8 +352,10 @@ if "hud" in scene:
         except SystemExit:
             # the HUD is the screen, not scenery: if the frame has no free rect at all, it keeps its
             # authored corner and says how much it covers rather than disappearing
-            placed["hud"] = tuple(r)
-            print("hud: no free rect in this frame; kept the authored corner %s over %d protected px" % (r, n))
+            # no free rect anywhere: the HUD gets its own corner band along the bottom edge, out
+            # of the play area, rather than covering the stall
+            placed["hud"] = (W - r[2] - 8, H - r[3] - 8, r[2], r[3])
+            print("hud: no free rect in this frame; placed in the bottom corner band %s (authored corner covered %d protected px)" % (placed["hud"], n))
     else:
         placed["hud"] = tuple(r)
     blocked.append(tuple(placed["hud"]))
