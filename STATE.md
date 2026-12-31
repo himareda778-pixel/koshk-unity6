@@ -248,3 +248,21 @@ only what the slip changes; it cannot judge whether print is legible.
 Trick worth keeping: to prove a material is live, set its tint to black and re-render. If the thing
 disappears it was that material; if not, you are looking at something else (or a stale texture).
 Next: the customer walking up and ordering, then money leaving his hand.
+
+## The HUD reads the loop (commit a4984dd)
+
+The HUD panel is a PNG: `boards.py` paints `/tmp/tex/hud.png` from the scene JSON and `render.py`
+composites it. Rendering three scenes and painting the art once gave three panels wearing the same
+state's HUD. The JSON was right; the picture was stale.
+Guard: `boards.py` writes a sha1 of the exact hud JSON into `/tmp/tex/hud.stamp`, and `render.py`
+recomputes it from the scene it is rendering and refuses on mismatch. Negative control: aim scene
+against done art stops with "stale hud art ... (stamp aa762d73, want 8884dd7e)".
+Rule: any per-state art that a render composites (hud, panel, ticket) must be repainted from the same
+scene immediately before that render, and the render must be able to prove it was.
+
+`Hud.OrderLine` + `Order.Qty`: the order and its count sit in the HUD at 32 px gold, panel 456x160
+(protected count 0). Seed 7 asks for طعمية x1; 10 of the day's 25 customers ask for two.
+No multiplication sign: the Arabic face has no glyph for it, so the word عدد carries the count.
+Ingredients are charged per item now, so a two-item order no longer pays double for one item's cost:
+full day 25 served, 13 burnt, 139 EGP net. The dump no longer sets the money figure by hand; it reads
+the loop's running total, which is 0 at 08:00.
