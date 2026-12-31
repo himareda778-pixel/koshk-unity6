@@ -247,8 +247,7 @@ static class Program
             if (cursorDown || inputStep == "aim")
                 sb.Append("\"cursor\":{\"x\":").Append(pointerX.ToString("0")).Append(",\"y\":").Append(pointerY.ToString("0"))
                   .Append(",\"down\":").Append(cursorDown ? "true" : "false").Append("},");
-            sb.Append("\"ticket\":{\"rect\":[812,152,184,100],\"title\":\"طلب جديد\",\"item\":\"")
-              .Append(loop.Current.Item).Append("\",\"price\":\"").Append(loop.Current.Price / 100).Append(" ج\"},");
+            // the order slip is real geometry on the counter now (Kiosk: ticketSlip), not an overlay
             }
         }
         sb.Append("\"lamps\":[{\"pos\":[-0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.10,1.20,0.72],\"color\":[1.0,0.90,0.74],\"intensity\":9.0,\"range\":1.0}],");
@@ -274,6 +273,7 @@ static class Program
         sb.Append("\"oil\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.25f, 0.0f, 0.35f, "[0.88,0.60,0.16]")).Append(',');
         sb.Append("\"foodBread\":").Append(Mat("/tmp/tex/wood/color.raw", "/tmp/tex/wood/normal.raw", "/tmp/tex/wood/rough.raw", 0.22f, 0f, 1f, "[1.45,1.10,0.80]")).Append(',');
         sb.Append("\"foodDark\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.18f, 0f, 1f, "[0.055,0.042,0.036]")).Append(',');
+        sb.Append("\"ticketPaper\":{\"albedo\":\"/tmp/tex/ticket_world.raw\",\"normal\":\"/tmp/tex/cloth/normal.raw\",\"rough\":\"/tmp/tex/cloth/rough.raw\",\"texSize\":[512,512],\"tile\":1.0,\"metallic\":0.0,\"roughBase\":1.0,\"joints\":0.0,\"tint\":[0.22,0.21,0.19]},");
         sb.Append("\"foodRaw\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.10f, 0f, 1f, "[2.55,2.35,1.95]")).Append(',');
         sb.Append("\"foodFried\":").Append(Mat("/tmp/tex/wf/color.raw", "/tmp/tex/wf/normal.raw", "/tmp/tex/wf/rough.raw", 0.12f, 0f, 1f, "[1.25,0.92,0.50]")).Append(',');
         sb.Append("\"foodGreen\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.15f, 0f, 1f, "[0.38,0.56,0.26]")).Append(',');

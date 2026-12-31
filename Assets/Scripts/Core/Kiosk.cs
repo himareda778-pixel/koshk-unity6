@@ -26,6 +26,21 @@ namespace Koshk.Core
             parts.Add(new Part { Name = name, Mat = mat, Mesh = m });
         }
 
+        /// <summary>A quad lying flat on a surface, uv 0..1 across it, normal up. For anything that
+        /// is printed on paper and put down: a slip, a receipt, a ticket.</summary>
+        static MeshData FlatFace(float width, float depth, float r, float g, float b)
+        {
+            var m = new MeshData();
+            var n = new Vec3(0, 1, 0);
+            float hw = width * 0.5f, hd = depth * 0.5f;
+            int a = m.AddVertex(new Vec3(-hw, 0, -hd), n, 0f, 1f, r, g, b);
+            int b2 = m.AddVertex(new Vec3(hw, 0, -hd), n, 1f, 1f, r, g, b);
+            int c = m.AddVertex(new Vec3(hw, 0, hd), n, 1f, 0f, r, g, b);
+            int d = m.AddVertex(new Vec3(-hw, 0, hd), n, 0f, 0f, r, g, b);
+            m.AddQuad(a, d, c, b2);   // wound so the normal is +Y, matching the shading normal
+            return m;
+        }
+
         /// <summary>A single quad with uv 0..1 across it, for a sign face or a poster: the one case where a
         /// texture must fit the surface exactly rather than tile at a real-world size.</summary>
         static MeshData Face(float width, float height, float r, float g, float b, bool metreUv = false)
@@ -163,6 +178,7 @@ namespace Koshk.Core
             // 1.74 m, and any board that clears his head has to go above the roof. Here nothing can
             // stand in front of it, because the counter is behind it and the street is in front, and
             // the interior light spills up onto its underside.
+            Add("ticketSlip", "ticketPaper", FlatFace(0.32f, 0.18f, 1f, 1f, 1f), new Vec3(-0.18f, 0.952f, -0.14f), 10f);
             Add("priceBoard", "menu", Face(0.95f, 0.70f, 1f, 1f, 1f), new Vec3(0.62f, 1.495f, -0.845f));
             Add("boardHangL", "steelDark", Box(new Vec3(0.015f, 0.14f, 0.015f), 0.004f, 2), new Vec3(0.22f, 1.915f, -0.845f));
             Add("boardHangR", "steelDark", Box(new Vec3(0.015f, 0.14f, 0.015f), 0.004f, 2), new Vec3(1.02f, 1.915f, -0.845f));

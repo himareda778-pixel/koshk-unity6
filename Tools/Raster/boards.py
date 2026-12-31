@@ -144,6 +144,29 @@ def ticket(tk):
     img.save("/tmp/tex/ticket.png")
     print("ticket: %dx%d written" % (w, hh))
 
+
+def ticket_world():
+    """The order slip as a world texture: same artwork as the overlay, fixed 256x144 so the raw the
+    rasteriser samples and the PNG the build ships are the same bytes."""
+    tk = {"rect": [0, 0, 512, 512], "title": "طلب جديد", "item": "طعمية", "price": "6 ج"}
+    w, hh = 512, 512
+    img = Image.new("RGBA", (w, hh), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.polygon([(0, 0), (w - 1, 0), (w - 1, hh - 58), (w - 92, hh - 22), (w - 206, hh - 64),
+               (w - 328, hh - 22), (w - 450, hh - 60), (w - 560, hh - 25), (0, hh - 58)],
+              fill=(238, 231, 210, 255))
+    dark = (54, 40, 28)
+    rtl(d, (w - 36, 34), tk["title"], font(76), (140, 90, 50))
+    rtl(d, (w - 36, 150), tk["item"], font(132), dark)
+    num = tk["price"].split(" ")[0]
+    d.text((36, 190), num, font=font(104, latin=True), fill=(150, 74, 30), anchor="la")
+    d.text((36 + d.textlength(num, font=font(104, latin=True)) + 18, 190), "ج", font=font(92), fill=(150, 74, 30), anchor="la")
+    d.line([(36, 420), (w - 36, 420)], fill=(150, 104, 66), width=6)
+    img.convert("RGB").save("/tmp/tex/ticket_world.png")
+    np.asarray(img.convert("RGB"), np.uint8).tofile("/tmp/tex/ticket_world.raw")
+    img.convert("RGB").save("/workspace/koshk/Assets/Textures/ticket.png")
+    print("ticket_world: 512x512 written")
+
 if __name__ == "__main__":
     scene = json.load(open(sys.argv[1] if len(sys.argv) > 1 else "/tmp/scene.json"))
     if "--menu" in sys.argv or len(sys.argv) == 1:
@@ -151,3 +174,4 @@ if __name__ == "__main__":
     if "ui" in scene: panel(scene["ui"])
     if "hud" in scene: hud(scene["hud"])
     if "ticket" in scene: ticket(scene["ticket"])
+    ticket_world()
