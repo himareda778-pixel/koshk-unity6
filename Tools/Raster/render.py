@@ -335,7 +335,7 @@ if "hud" in scene:
     placed["hud"] = tuple(r); blocked.append(tuple(r))
 if "ticket" in scene:
     r = scene["ticket"]["rect"]
-    placed["ticket"] = place("ticket", r[2], r[3], (W * 0.5, H - 95), blocked)
+    placed["ticket"] = place("ticket", r[2], r[3], (W * 0.28, H - 200), blocked)
     blocked.append(placed["ticket"])
 if "ui" in scene:
     r = scene["ui"]["rect"]

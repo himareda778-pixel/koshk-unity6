@@ -264,7 +264,7 @@ static class Program
             if (cursorDown || inputStep == "aim")
                 sb.Append("\"cursor\":{\"x\":").Append(pointerX.ToString("0")).Append(",\"y\":").Append(pointerY.ToString("0"))
                   .Append(",\"down\":").Append(cursorDown ? "true" : "false").Append("},");
-            sb.Append("\"ticket\":{\"rect\":[812,152,276,150],\"title\":\"طلب جديد\",\"item\":\"")
+            sb.Append("\"ticket\":{\"rect\":[812,152,184,100],\"title\":\"طلب جديد\",\"item\":\"")
               .Append(loop.Current.Item).Append("\",\"price\":\"").Append(loop.Current.Price / 100).Append(" ج\"},");
             }
         }

@@ -10,5 +10,6 @@ ARGS=(-nologo -target:"${TARGET:-library}" -out:"$OUT" -nostdlib+ -langversion:9
 for f in "$REF"/*.dll; do ARGS+=(-r:"$f"); done
 for f in "$U"/UnityEngine.*Module.dll; do ARGS+=(-r:"$f"); done
 for f in "$U"/UnityEditor.*Module.dll; do ARGS+=(-r:"$f"); done
+for f in ${EXTRA_REFS:-}; do ARGS+=(-r:"$f"); done
 [ -f /tmp/unity/Editor/Data/Managed/UnityEditor.dll ] && ARGS+=(-r:/tmp/unity/Editor/Data/Managed/UnityEditor.dll)
 /tmp/dotnet/dotnet "$CSC" "${ARGS[@]}" "$@" 2>&1 | grep -v 'warning CS' | head -40

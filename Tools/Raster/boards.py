@@ -123,19 +123,24 @@ def ticket(tk):
     x, y, w, hh = tk["rect"]
     img = Image.new("RGBA", (w, hh), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    # a paper slip, not a screen: cream stock, dark type, a torn bottom edge
-    d.polygon([(0, 0), (w - 1, 0), (w - 1, hh - 14), (w - 24, hh - 4), (w - 52, hh - 16),
-               (w - 84, hh - 4), (w - 116, hh - 15), (w - 150, hh - 5), (w - 180, hh - 16),
-               (w - 214, hh - 6), (w - 248, hh - 15), (0, hh - 15)], fill=(238, 231, 210, 245))
+    # a paper slip, not a screen: cream stock, dark type, a torn bottom edge.
+    # Every y is a fraction of the slip height, so the same artwork works at any size.
+    d.polygon([(0, 0), (w - 1, 0), (w - 1, hh - 12), (w - 18, hh - 4), (w - 40, hh - 13),
+               (w - 64, hh - 4), (w - 88, hh - 12), (w - 114, hh - 5), (w - 138, hh - 13),
+               (w - 164, hh - 5), (0, hh - 12)], fill=(238, 231, 210, 245))
     dark = (54, 40, 28)
-    rtl(d, (w - 20, 10), tk["title"], font(22), (140, 90, 50))
-    rtl(d, (w - 20, 44), tk["item"], font(38), dark)
+    ft = max(14, int(hh * 0.17))
+    fi = max(18, int(hh * 0.30))
+    fp = max(15, int(hh * 0.22))
+    rtl(d, (w - 14, int(hh * 0.06)), tk["title"], font(ft), (140, 90, 50))
+    rtl(d, (w - 14, int(hh * 0.30)), tk["item"], font(fi), dark)
     # the price is a number and a currency letter: the number in the Latin face, the letter in the
     # Arabic one, because neither face carries both
     num = tk["price"].split(" ")[0]
-    d.text((18, 52), num, font=font(30, latin=True), fill=(150, 74, 30), anchor="la")
-    d.text((18 + d.textlength(num, font=font(30, latin=True)) + 6, 52), "ج", font=font(26), fill=(150, 74, 30), anchor="la")
-    d.line([(18, 104), (w - 18, 104)], fill=(150, 104, 66), width=2)
+    fy = int(hh * 0.36)
+    d.text((14, fy), num, font=font(fp, latin=True), fill=(150, 74, 30), anchor="la")
+    d.text((14 + d.textlength(num, font=font(fp, latin=True)) + 5, fy), "ج", font=font(fp), fill=(150, 74, 30), anchor="la")
+    d.line([(14, int(hh * 0.86)), (w - 14, int(hh * 0.86))], fill=(150, 104, 66), width=2)
     img.save("/tmp/tex/ticket.png")
     print("ticket: %dx%d written" % (w, hh))
 
