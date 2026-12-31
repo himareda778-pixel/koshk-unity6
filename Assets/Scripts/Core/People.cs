@@ -544,7 +544,7 @@ namespace Koshk.Core
                     shirt = new[] { 0.30f, 0.40f, 0.56f }; trousers = new[] { 0.22f, 0.24f, 0.28f }; skin = new[] { 0.80f, 0.69f, 0.58f };
                     break;
                 case 1:
-                    fig = new Figure { Height = 1.66f, Shoulder = 0.462f, Belly = 0.050f, ArmR = 0.056f, LegR = 0.074f, HeadR = 0.099f };
+                    fig = new Figure { Height = 1.66f, Shoulder = 0.436f, Belly = 0.045f, ArmR = 0.052f, LegR = 0.072f, HeadR = 0.099f };
                     shirt = new[] { 0.26f, 0.34f, 0.46f }; trousers = new[] { 0.30f, 0.30f, 0.33f }; skin = new[] { 0.72f, 0.58f, 0.46f };
                     break;
                 default:
@@ -554,8 +554,8 @@ namespace Koshk.Core
             }
             var pose = new Pose
             {
-                Lean = 0.02f, ArmSwingL = -0.06f,
-                ArmSwingR = holdNote ? -0.95f : -0.10f,   // the right arm comes up to pay, note held out
+                Lean = 0.02f, ArmSwingL = -0.02f,
+                ArmSwingR = holdNote ? -0.95f : 0.02f,   // arms hang; the right arm comes up to pay
                 LegSwingL = -0.04f, LegSwingR = 0.05f, HeadTurn = 0.16f, HoldNote = holdNote,
                 LongSleeves = true,
             };
@@ -577,13 +577,18 @@ namespace Koshk.Core
 
             // passer-by crossing left to right, mid-stride
             Add(parts, "walkA", stocky, new Pose { LegSwingL = 0.42f, LegSwingR = -0.34f, ArmSwingL = -0.30f, ArmSwingR = 0.34f, Lean = 0.06f },
-                new Vec3(-3.60f, 0f, -3.10f), 92f,
+                new Vec3(-1.85f, 0f, -5.10f), 92f,
                 new[] { 0.78f, 0.42f, 0.26f }, new[] { 0.34f, 0.33f, 0.36f }, new[] { 0.94f, 0.84f, 0.76f });
 
             // and one going the other way, further back
             Add(parts, "walkB", youth, new Pose { LegSwingL = -0.30f, LegSwingR = 0.38f, ArmSwingL = 0.28f, ArmSwingR = -0.26f, Lean = 0.03f },
-                new Vec3(3.50f, 0f, -3.20f), -78f,
+                new Vec3(1.95f, 0f, -6.30f), -95f,
                 new[] { 0.88f, 0.88f, 0.84f }, new[] { 0.28f, 0.34f, 0.44f }, new[] { 0.88f, 0.78f, 0.70f });
+
+            // a third, further down the street, so the pavement has depth rather than one flat plane
+            Add(parts, "walkC", medium, new Pose { LegSwingL = 0.30f, LegSwingR = -0.26f, ArmSwingL = -0.22f, ArmSwingR = 0.24f, Lean = 0.04f },
+                new Vec3(0.55f, 0f, -8.40f), 96f,
+                new[] { 0.52f, 0.48f, 0.44f }, new[] { 0.24f, 0.26f, 0.30f }, new[] { 0.86f, 0.76f, 0.68f });
 
             // the vendor: inside, behind the fryer, facing out. Without him the stall reads as closed.
             Add(parts, "vendor", medium, new Pose { Lean = 0.06f, HandsOnWork = true, LegSwingL = 0.03f, LegSwingR = -0.05f, HeadTurn = -0.12f },
