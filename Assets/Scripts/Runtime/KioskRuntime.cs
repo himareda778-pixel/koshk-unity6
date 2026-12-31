@@ -49,6 +49,7 @@ namespace Koshk.Runtime
             { "skin",       new Color(0.72f, 0.56f, 0.42f) },
             { "cloth",      new Color(0.82f, 0.80f, 0.74f) },
             { "hair",       new Color(0.14f, 0.12f, 0.11f) },
+            { "money",      new Color(0.62f, 0.56f, 0.34f) },
         };
 
         void Start()
@@ -67,6 +68,7 @@ namespace Koshk.Runtime
         void Update()
         {
             Loop.Tick(Time.deltaTime);
+            RefreshCustomer();
             // the pointer camera follows the view, because the player can move it
             Pointer = new PointerCamera(
                 ToVec3(View.transform.position),
@@ -79,15 +81,44 @@ namespace Koshk.Runtime
         {
             foreach (var part in Parts)
             {
-                var go = new GameObject(part.Name);
-                go.transform.SetParent(transform, false);
-                var mf = go.AddComponent<MeshFilter>();
-                var mr = go.AddComponent<MeshRenderer>();
-                mf.sharedMesh = ToMesh(part);
-                mr.sharedMaterial = MaterialFor(part.Mat);
+                var go = SpawnPart(part);
                 if (part.Name == "fryerBasket") { basket = go.transform; basketHome = basket.position; }
-                if (part.Name.StartsWith("fryerItem")) fryerPieces.Add(mr);
+                if (part.Name.StartsWith("fryerItem")) fryerPieces.Add(go.GetComponent<MeshRenderer>());
             }
+        }
+
+        GameObject SpawnPart(Kiosk.Part part)
+        {
+            var go = new GameObject(part.Name);
+            go.transform.SetParent(transform, false);
+            var mf = go.AddComponent<MeshFilter>();
+            var mr = go.AddComponent<MeshRenderer>();
+            mf.sharedMesh = ToMesh(part);
+            mr.sharedMaterial = MaterialFor(part.Mat);
+            return go;
+        }
+
+        // ---- the customer: he is built from the same AddCustomer call the frames come from, and
+        // rebuilt when the loop says his pose changed (arriving, or holding the note out to pay).
+        // Without this the build would show a stall with nobody at it while the frame shows a queue.
+        int customerVariant = -2;
+        bool customerNote;
+        readonly List<GameObject> customerObjects = new List<GameObject>();
+
+        void RefreshCustomer()
+        {
+            bool present = Loop.Current != null && Loop.Phase != Phase.Idle && Loop.Phase != Phase.DayOver;
+            bool note = Loop.Phase == Phase.Served || Loop.Phase == Phase.Paid;
+            int variant = present ? 1 : -1;
+            if (variant == customerVariant && note == customerNote) return;
+            customerVariant = variant; customerNote = note;
+            for (int i = 0; i < customerObjects.Count; i++)
+                if (customerObjects[i] != null) Destroy(customerObjects[i]);
+            customerObjects.Clear();
+            if (!present) return;
+            var list = new List<Kiosk.Part>();
+            People.AddCustomer(list, 1, new Vec3(-1.35f, 0f, -1.05f), 55f, note);
+            foreach (var part in list) customerObjects.Add(SpawnPart(part));
         }
 
         void UpdateFryerVisuals()
