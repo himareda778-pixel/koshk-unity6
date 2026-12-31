@@ -76,6 +76,13 @@ namespace Koshk.Core
         /// puts the banknote in his hand for the moment he pays.</summary>
         public static List<Part> Build(int variant, bool holdNote)
         {
+            return Build(variant, holdNote, -1);
+        }
+
+        /// <summary>The same stall with the queue: `waitingVariant` puts the next customer back down
+        /// the pavement, so a frame shows a queue and not a single man at a counter.</summary>
+        public static List<Part> Build(int variant, bool holdNote, int waitingVariant)
+        {
             parts = new List<Part>();
 
             // ---- street
@@ -205,6 +212,8 @@ namespace Koshk.Core
             parts.AddRange(People.Build());
             if (variant >= 0)
                 People.AddCustomer(parts, variant, new Vec3(-0.62f, 0f, -1.95f), 8f, holdNote);
+            if (waitingVariant >= 0)
+                People.AddCustomer(parts, waitingVariant, new Vec3(0.33f, 0f, -3.10f), 8f, false);
 
             return parts;
         }

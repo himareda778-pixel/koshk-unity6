@@ -68,6 +68,9 @@ namespace Koshk.Runtime
         void Update()
         {
             Loop.Tick(Time.deltaTime);
+            // after a customer is paid for the counter is empty: the next one walks up. Without this
+            // the build would serve exactly one man and then stand there for the rest of the day.
+            if (Loop.Phase == Phase.Idle) Loop.Arrive();
             RefreshCustomer();
             // the pointer camera follows the view, because the player can move it
             Pointer = new PointerCamera(
@@ -101,7 +104,7 @@ namespace Koshk.Runtime
         // ---- the customer: he is built from the same AddCustomer call the frames come from, and
         // rebuilt when the loop says his pose changed (arriving, or holding the note out to pay).
         // Without this the build would show a stall with nobody at it while the frame shows a queue.
-        int customerVariant = -2;
+        int customerVariant = -2, waitingVariant = -2;
         bool customerNote;
         readonly List<GameObject> customerObjects = new List<GameObject>();
 
@@ -109,15 +112,19 @@ namespace Koshk.Runtime
         {
             bool present = Loop.Current != null && Loop.Phase != Phase.Idle && Loop.Phase != Phase.DayOver;
             bool note = Loop.Phase == Phase.Served || Loop.Phase == Phase.Paid;
-            int variant = present ? 1 : -1;
-            if (variant == customerVariant && note == customerNote) return;
-            customerVariant = variant; customerNote = note;
+            // the queue: who is at the counter comes from the loop, and the next one stands behind
+            int variant = present ? Loop.CustomerVariant : -1;
+            int waiting = present && Loop.Next != null ? Loop.CustomerIndex % 3 : -1;
+            if (variant == customerVariant && waiting == waitingVariant && note == customerNote) return;
+            customerVariant = variant; waitingVariant = waiting; customerNote = note;
             for (int i = 0; i < customerObjects.Count; i++)
                 if (customerObjects[i] != null) Destroy(customerObjects[i]);
             customerObjects.Clear();
             if (!present) return;
             var list = new List<Kiosk.Part>();
-            People.AddCustomer(list, 1, new Vec3(-1.35f, 0f, -1.05f), 55f, note);
+            People.AddCustomer(list, variant, new Vec3(-0.62f, 0f, -1.95f), 8f, note);
+            if (waiting >= 0)
+                People.AddCustomer(list, waiting, new Vec3(0.33f, 0f, -3.10f), 8f, false);
             foreach (var part in list) customerObjects.Add(SpawnPart(part));
         }
 

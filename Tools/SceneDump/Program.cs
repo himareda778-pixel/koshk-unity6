@@ -158,6 +158,17 @@ static class Program
                ",\"tint\":" + tint + "}";
     }
 
+    /// <summary>One customer served start to finish, through the loop's own calls: the same path a
+    /// player takes, so the next customer in the queue is there because the last one was paid for.</summary>
+    static void ServeOne(Koshk.Core.Loop loop)
+    {
+        loop.Arrive();
+        loop.TakeOrder(); loop.PickItem(); loop.StartFry();
+        for (int i = 0; i < 400 && loop.FryTimer < 5.2f; i++) loop.Tick(1f / 30f);
+        loop.StopFry(); loop.Assemble(); loop.Serve(); loop.TakeMoney();
+        loop.Tick(1f / 30f);      // Paid -> Idle, which is what lets the next one walk up
+    }
+
     static void Main(string[] args)
     {
         if (args.Length > 1 && args[0] == "--lod") { LodReport(args[1]); return; }
@@ -165,6 +176,11 @@ static class Program
         string state = args.Length > 1 ? args[1] : "fry";
         string story = null;
         foreach (var a in args) if (a.StartsWith("--story=")) story = a.Substring(8);
+        // --queue=N: serve N customers first, so the frame can be of the third man in the queue
+        int queue = 0;
+        foreach (var a in args) if (a.StartsWith("--queue=")) int.TryParse(a.Substring(8), out queue);
+        // who is at the counter and who is behind him, decided by the loop, read after it has run
+        int counterVariant = 1, waitingVariant = -1;
         string speechText = null; float speechX = 0f, speechY = 0f;
         bool fryerOut = state == "out";
         float fryAt = state == "raw" ? 1.5f : (state == "out" || state == "burnt") ? 9.0f : 5.2f;
@@ -237,7 +253,10 @@ static class Program
             {
                 // the customer's own arc: he walks up and orders, he waits, then money leaves his
                 // hand. Every step is a real Loop call, so the HUD and the speech follow the state.
+                for (int q = 0; q < queue; q++) ServeOne(loop);
                 loop.Arrive();
+                counterVariant = loop.CustomerVariant;
+                waitingVariant = loop.Next != null ? loop.CustomerIndex % 3 : -1;
                 if (story != "order")
                 {
                     loop.TakeOrder(); loop.PickItem(); loop.StartFry();
@@ -326,7 +345,7 @@ static class Program
         sb.Append("\"leather\":").Append(Mat("/tmp/tex/cloth/color.raw", "/tmp/tex/cloth/normal.raw", "/tmp/tex/cloth/rough.raw", 0.06f, 0.1f, 0.8f, "[1,1,1]"));
         sb.Append("},\"objects\":[");
 
-        var parts = story != null ? Kiosk.Build(1, story == "pay") : Kiosk.Build();
+        var parts = story != null ? Kiosk.Build(counterVariant, story == "pay", waitingVariant) : Kiosk.Build();
         if (fryerOut) LiftBasket(parts);
         // the food takes its colour from the loop's judgement, so the picture cannot claim a
         // doneness the state machine did not reach

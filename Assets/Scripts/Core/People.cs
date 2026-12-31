@@ -541,15 +541,15 @@ namespace Koshk.Core
             {
                 case 0:
                     fig = new Figure { Height = 1.79f, Shoulder = 0.400f, Belly = 0.005f, ArmR = 0.045f, LegR = 0.058f, HeadR = 0.096f };
-                    shirt = new[] { 0.30f, 0.40f, 0.56f }; trousers = new[] { 0.22f, 0.24f, 0.28f }; skin = new[] { 0.80f, 0.69f, 0.58f };
+                    shirt = new[] { 0.46f, 0.24f, 0.20f }; trousers = new[] { 0.20f, 0.22f, 0.28f }; skin = new[] { 0.78f, 0.64f, 0.50f };
                     break;
                 case 1:
                     fig = new Figure { Height = 1.66f, Shoulder = 0.436f, Belly = 0.045f, ArmR = 0.052f, LegR = 0.072f, HeadR = 0.099f };
-                    shirt = new[] { 0.26f, 0.34f, 0.46f }; trousers = new[] { 0.30f, 0.30f, 0.33f }; skin = new[] { 0.72f, 0.58f, 0.46f };
+                    shirt = new[] { 0.20f, 0.28f, 0.44f }; trousers = new[] { 0.28f, 0.27f, 0.26f }; skin = new[] { 0.66f, 0.50f, 0.38f };
                     break;
                 default:
                     fig = new Figure { Height = 1.58f, Shoulder = 0.352f, Belly = 0.000f, ArmR = 0.040f, LegR = 0.053f, HeadR = 0.090f };
-                    shirt = new[] { 0.86f, 0.86f, 0.82f }; trousers = new[] { 0.26f, 0.32f, 0.44f }; skin = new[] { 0.86f, 0.75f, 0.66f };
+                    shirt = new[] { 0.34f, 0.36f, 0.24f }; trousers = new[] { 0.20f, 0.21f, 0.24f }; skin = new[] { 0.84f, 0.72f, 0.60f };
                     break;
             }
             var pose = new Pose

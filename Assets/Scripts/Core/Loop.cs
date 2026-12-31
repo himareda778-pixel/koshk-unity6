@@ -64,6 +64,11 @@ namespace Koshk.Core
 
         public Phase Phase = Phase.Idle;
         public Order Current;
+
+        /// <summary>The day's queue, planned up front so a frame can be taken of any customer without
+        /// simulating the ones before him, and so the order line is never invented by the renderer.</summary>
+        public readonly List<Order> Plan = new List<Order>();
+        public int CustomerIndex;                  // how many have walked up today
         public float FryTimer;
         public Doneness Result;
         public DayResult Day = new DayResult();
@@ -72,7 +77,32 @@ namespace Koshk.Core
 
         readonly Random rng;
 
-        public Loop(int seed) { rng = new Random(seed); }
+        public Loop(int seed)
+        {
+            rng = new Random(seed);
+            // The day's orders rotate through the three items, so three customers in a row are three
+            // different orders: a queue where the same order comes twice reads as one man drawn twice,
+            // which is the opposite of a queue.
+            string[] all = { "فول", "طعمية", "ساندوتش" };
+            int start = rng.Next(3);
+            for (int i = 0; i < 12; i++)
+            {
+                string item = all[(start + i) % 3];
+                int qty = i % 3 == 1 ? 2 : 1;
+                Plan.Add(new Order { Item = item, Qty = qty, Price = PriceOf(item) * qty, PatienceLeft = Patience });
+            }
+        }
+
+        static int PriceOf(string item)
+        {
+            return item == "فول" ? PriceFul : item == "طعمية" ? PriceTaameya : PriceSandwich;
+        }
+
+        /// <summary>Which of the three people is at the counter, so the figure changes with the queue.</summary>
+        public int CustomerVariant { get { int n = CustomerIndex - 1; return n < 0 ? 0 : n % 3; } }
+
+        /// <summary>The one behind him, or null when the queue is empty.</summary>
+        public Order Next { get { return CustomerIndex < Plan.Count ? Plan[CustomerIndex] : null; } }
 
         public bool DayOver { get { return Phase == Phase.DayOver; } }
 
@@ -80,17 +110,18 @@ namespace Koshk.Core
         public void Arrive()
         {
             if (Phase != Phase.Idle) return;
-            int r = rng.Next(3);
-            int qty = rng.Next(4) == 0 ? 2 : 1;
+            if (CustomerIndex >= Plan.Count) { EndDay(); return; }
+            Order planned = Plan[CustomerIndex];
             Current = new Order
             {
-                Item = r == 0 ? "فول" : r == 1 ? "طعمية" : "ساندوتش",
-                Price = (r == 0 ? PriceFul : r == 1 ? PriceTaameya : PriceSandwich) * qty,
-                Qty = qty,
+                Item = planned.Item,
+                Price = planned.Price,
+                Qty = planned.Qty,
                 PatienceLeft = Patience,
             };
+            CustomerIndex++;
             Phase = Phase.CustomerAtCounter;
-            Log.Add("customer wants " + qty + " x " + Current.Item);
+            Log.Add("customer " + CustomerIndex + " wants " + Current.Qty + " x " + Current.Item);
         }
 
         /// <summary>The player greets and takes the order.</summary>
