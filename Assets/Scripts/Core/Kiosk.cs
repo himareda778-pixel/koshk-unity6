@@ -160,6 +160,8 @@ namespace Koshk.Core
             Add("bin", "steelDark", CylinderAt(0.18f, 0.52f, 1.62f, 0f, -0.95f), Vec3.Zero);
 
             Ao.Bake(parts, 0.50f, 0.22f);
+            parts.AddRange(People.Build());
+
             return parts;
         }
 

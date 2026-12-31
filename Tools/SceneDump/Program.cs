@@ -70,7 +70,11 @@ static class Program
         sb.Append("\"paper\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.12f, 0f, 1f, "[0.92,0.91,0.87]")).Append(',');
         sb.Append("\"screen\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.2f, 0.0f, 0.3f, "[0.10,0.13,0.16]")).Append(',');
         sb.Append("\"menu\":{\"albedo\":\"/tmp/tex/menu.raw\",\"normal\":\"/tmp/tex/menu_normal.raw\",\"rough\":\"/tmp/tex/menu_rough.raw\",\"texSize\":[384,512],\"tile\":1.0,\"metallic\":0.0,\"roughBase\":1.0,\"joints\":0.0,\"tint\":[1,1,1]},");
-        sb.Append("\"glassGreen\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.3f, 0.0f, 0.35f, "[0.35,0.50,0.32]"));
+        sb.Append("\"glassGreen\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.3f, 0.0f, 0.35f, "[0.35,0.50,0.32]")).Append(',');
+        sb.Append("\"skin\":").Append(Mat("/tmp/tex/skin/color.raw", "/tmp/tex/skin/normal.raw", "/tmp/tex/skin/rough.raw", 0.10f, 0f, 1f, "[1,1,1]")).Append(',');
+        sb.Append("\"cloth\":").Append(Mat("/tmp/tex/cloth/color.raw", "/tmp/tex/cloth/normal.raw", "/tmp/tex/cloth/rough.raw", 0.12f, 0f, 1f, "[1,1,1]")).Append(',');
+        sb.Append("\"hair\":").Append(Mat("/tmp/tex/skin/color.raw", "/tmp/tex/skin/normal.raw", "/tmp/tex/skin/rough.raw", 0.04f, 0f, 1f, "[1,1,1]")).Append(',');
+        sb.Append("\"leather\":").Append(Mat("/tmp/tex/cloth/color.raw", "/tmp/tex/cloth/normal.raw", "/tmp/tex/cloth/rough.raw", 0.06f, 0.1f, 0.8f, "[1,1,1]"));
         sb.Append("},\"objects\":[");
 
         var parts = Kiosk.Build();
@@ -84,13 +88,6 @@ static class Program
             bad += Weld.WindingErrors(parts[i].Mesh);
         }
         sb.Append("]}");
-        foreach (var pt in parts)
-        {
-            var m = pt.Mesh; float x0 = 9e9f, x1 = -9e9f, z0 = 9e9f, z1 = -9e9f, y0 = 9e9f, y1 = -9e9f;
-            foreach (var v in m.V) { if (v.x < x0) x0 = v.x; if (v.x > x1) x1 = v.x; if (v.y < y0) y0 = v.y; if (v.y > y1) y1 = v.y; if (v.z < z0) z0 = v.z; if (v.z > z1) z1 = v.z; }
-            if (z1 > -0.40f && z0 < -0.20f && y0 < 0.80f && y1 > 0.15f)
-                Console.WriteLine($"  front-of-counter: {pt.Name,-14} mat={pt.Mat,-12} x[{x0:0.00},{x1:0.00}] y[{y0:0.00},{y1:0.00}] z[{z0:0.00},{z1:0.00}]");
-        }
         System.IO.File.WriteAllText(outPath, sb.ToString());
         Console.WriteLine($"wrote {outPath}: parts={parts.Count} verts={verts} tris={tris} windingErrors={bad}");
         for (int i = 0; i < parts.Count; i++) { int e = Weld.WindingErrors(parts[i].Mesh); if (e > 0) Console.WriteLine($"  winding: {parts[i].Name} {e}/{parts[i].Mesh.TriangleCount}"); }
