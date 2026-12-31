@@ -63,6 +63,8 @@ static class KioskSceneSetup
         var hud = kiosk.AddComponent<Koshk.Runtime.KioskHud>();
         hud.Runtime = runtime;
         kiosk.AddComponent<Koshk.Runtime.KioskQualityControl>();
+        // the adapter the fryer press arrives through: without it the scene draws and cannot be played
+        kiosk.AddComponent<Koshk.Runtime.KioskPointerSurface>();
 
         var sunGo = new GameObject("Sun");
         var sun = sunGo.AddComponent<Light>();

@@ -20,6 +20,23 @@ namespace Koshk.Runtime
         public float DayLengthSeconds = 240f;
 
         public Loop Loop { get; private set; }
+
+        /// <summary>Every material this build made, for the self test and for anyone debugging the scene.</summary>
+        public List<Material> Materials
+        {
+            get { return new List<Material>(materials.Values); }
+        }
+
+        public int Triangles
+        {
+            get
+            {
+                if (Parts == null) return 0;
+                int n = 0;
+                for (int i = 0; i < Parts.Count; i++) n += Parts[i].Mesh.T.Count / 3;
+                return n;
+            }
+        }
         public List<Kiosk.Part> Parts { get; private set; }
         public PointerCamera Pointer { get; private set; }
 
@@ -63,6 +80,7 @@ namespace Koshk.Runtime
                 ToVec3(View.transform.position + View.transform.forward * 4f),
                 View.fieldOfView, Screen.width, Screen.height);
             Loop.Arrive();
+            StartCoroutine(KioskSelfTest.Report(this));
         }
 
         void Update()

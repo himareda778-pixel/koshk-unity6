@@ -143,7 +143,7 @@ oid = np.full((H, W), -1, np.int16)
 prot_any = np.zeros((H, W), bool)
 cur_prot = np.zeros((H, W), bool)
 
-PROTECT = ("sign", "priceBoard", "boardHang", "vendor_", "customer_", "custB_", "walkA_", "walkB_",
+PROTECT = ("sign", "priceBoard", "boardHang", "vendor_", "customer_", "customerB_", "custB_", "walkA_", "walkB_",
            "grill", "tray", "tameya", "ful", "salad", "loaf",
            "fryer", "fryerVat", "fryerBasket", "fryerHandle", "fryerItem")
 for oi, o in enumerate(objs):

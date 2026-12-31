@@ -19,6 +19,9 @@ namespace Koshk.Runtime
     public static class KioskArabic
     {
         static Texture2D atlas;
+        /// <summary>How many distinct sprites the build has built from the atlas; zero means the
+        /// interface will be blank, and the self test says so in words.</summary>
+        public static int Loaded { get; private set; }
         static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
 
         public static Texture2D Atlas()
@@ -42,6 +45,7 @@ namespace Koshk.Runtime
             s = Sprite.Create(tex, rect, new Vector2(0f, 1f), 100f, 0, SpriteMeshType.FullRect);
             s.name = key;
             sprites[key] = s;
+            Loaded++;
             return s;
         }
 

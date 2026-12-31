@@ -213,7 +213,7 @@ namespace Koshk.Core
             if (variant >= 0)
                 People.AddCustomer(parts, variant, new Vec3(-0.62f, 0f, -1.95f), 8f, holdNote);
             if (waitingVariant >= 0)
-                People.AddCustomer(parts, waitingVariant, new Vec3(0.33f, 0f, -3.10f), 8f, false);
+                People.AddCustomer(parts, waitingVariant, new Vec3(0.33f, 0f, -3.10f), 8f, false, "customerB");
 
             return parts;
         }

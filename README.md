@@ -54,17 +54,45 @@
 
 و سطر تاني وقت التشغيل بيقول الـinput module اللي اتستخدم، و تحذير لو مفيش URP asset.
 
-## 7. لو المشهد اتمسح أو مش موجود
+## 7. التقرير اللي بيطلع أول ما تشغّل
+
+أول ما تدوس Play، اللعبة بتطبع بلوك واحد في الـConsole بيقول هي شايفة إيه:
+
+```
+[kiosk] ===== self test =====
+[kiosk] unity 6000.7.1f1  ·  urp 17.6.0  ·  1280x720  ·  0 quality level
+[kiosk] parts 138  ·  triangles 53418  ·  materials 61
+[kiosk] material kiosk-wood#...  rgb(115,84,51)
+[kiosk] arabic sprites 28  ·  atlas 2048x1274
+[kiosk] hud present
+[kiosk] quality tier Medium (متوسط)  1600x900 @ scale 0.90  ·  shadows 25m/2/2048  ·  msaa 2  ·  60 fps
+[kiosk] event system present  ·  pointer surface present
+[kiosk] urp asset assigned  ·  render scale 0.90
+[kiosk] camera (-0.30, 1.80, 0.26) fov 68
+[kiosk] loop CustomerAtCounter  ·  customer 1 of 12  ·  order طعمية x1  ·  clock 08:00
+[kiosk] =====================
+[kiosk] self test passed: nothing missing, nothing zero. Copy this block if the game looks wrong.
+```
+
+و لو حاجة ناقصة، بيطلع سطر أحمر لكل واحدة بيقول معناها:
+
+```
+[kiosk][FAIL] no KioskPointerSurface: the fryer cannot be clicked, so the loop cannot be played
+```
+
+**لو أي حاجة باينة غلط، انسخ البلوك ده كله و ابعته.** البلوك بيقول اللي ناقص و ليه، فمش محتاج تشرح.
+
+## 8. لو المشهد اتمسح أو مش موجود
 
 من القائمة: **Koshk → Create Demo Scene**. بيعيد بناء المشهد بنفس الأرقام، و بيسجّل سطره في الـConsole.
 
-## 8. حدود معروفة دلوقتي
+## 9. حدود معروفة دلوقتي
 
 - **العربي متطبّخ في صورة، مش بخط.** كل كلمة أو جملة في الواجهة متولّدة offline بنفس الـshaper اللي بيترسم بيه الفريمات، و متخزنة في `Assets/Resources/arabic_atlas.png` مع جدول المستطيلات في `Assets/Scripts/Core/ArabicAtlas.cs`. مفيش حزمة تتresolve، و مفيش خط تختاره، و مفيش حاجة تتولد يدوي. لو غيّرت نص في الواجهة، شغّل `python3 Tools/Raster/bake_text.py` تاني و هيعيد بناء الصورة و الجدول.
 - **RTLTMPro اختياري مش شرط.** لو حبيت بعدين تستخدم خط حقيقي بدل الصور، ضيف RTLTMPro و اربط TMP font asset فيه عربي. دلوقتي مش محتاجه.
 - **المواد لسه من غير تكستشرات:** كل جزء بياخد لونه من الـmaterial، و التكستشرات (الخشب، المعدن، اللوحة) لسه مش مربوطة في الـmaterial بتاع البناء. الصور المرجعية بتاعة الفريمات فيها التكستشرات.
 
-## 9. تحقق سريع
+## 10. تحقق سريع
 
 ```
 python3 Tools/Package/generate.py   # يجدّد المانيفست و نسخة المحرر و كل ملفات .meta

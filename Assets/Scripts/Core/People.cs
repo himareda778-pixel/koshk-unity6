@@ -174,6 +174,8 @@ namespace Koshk.Core
             public bool HandsOnCounter;
             public bool HandsOnWork;     // both hands forward on the worktop, for the vendor inside
             public bool HoldNote;        // right hand out toward the counter, holding a banknote
+            public float ArmIn = 0.056f;    // how far the elbow comes in toward the body
+            public float WristIn = 0.012f;  // and the wrist, so a hanging arm follows the torso
             public bool LongSleeves;     // a galabeya sleeve down to the wrist, not a bare arm
         }
 
@@ -405,10 +407,10 @@ namespace Koshk.Core
             Vec3 head = RotX(hip, new Vec3(0, headY, 0), lean);
 
             float upper = 0.180f * H, fore = 0.160f * H;
-            Vec3 elbL = RotX(shL, shL + new Vec3(-0.056f, -upper, 0.020f), pose.ArmSwingL);
-            Vec3 elbR = RotX(shR, shR + new Vec3(0.056f, -upper, 0.020f), pose.ArmSwingR);
-            Vec3 wrL = RotX(elbL, elbL + new Vec3(-0.012f, -fore, 0.012f), pose.ArmSwingL * 0.5f);
-            Vec3 wrR = RotX(elbR, elbR + new Vec3(0.012f, -fore, 0.012f), pose.ArmSwingR * 0.5f);
+            Vec3 elbL = RotX(shL, shL + new Vec3(-pose.ArmIn, -upper, 0.020f), pose.ArmSwingL);
+            Vec3 elbR = RotX(shR, shR + new Vec3(pose.ArmIn, -upper, 0.020f), pose.ArmSwingR);
+            Vec3 wrL = RotX(elbL, elbL + new Vec3(-pose.WristIn, -fore, 0.012f), pose.ArmSwingL * 0.5f);
+            Vec3 wrR = RotX(elbR, elbR + new Vec3(pose.WristIn, -fore, 0.012f), pose.ArmSwingR * 0.5f);
             if (pose.HandsOnWork)
             {
                 // the vendor's own worktop, local +z is forward: elbows in, forearms angled down to
@@ -534,32 +536,33 @@ namespace Koshk.Core
 
         /// <summary>A customer standing at the counter. Variants differ in build, shirt and skin, so
         /// the person at the counter is never the same silhouette twice.</summary>
-        public static void AddCustomer(List<Kiosk.Part> parts, int variant, Vec3 pos, float yaw, bool holdNote)
+        public static void AddCustomer(List<Kiosk.Part> parts, int variant, Vec3 pos, float yaw, bool holdNote,
+                                       string namePrefix = "customer")
         {
             Figure fig; float[] shirt, trousers, skin;
             switch (((variant % 3) + 3) % 3)
             {
                 case 0:
-                    fig = new Figure { Height = 1.79f, Shoulder = 0.400f, Belly = 0.005f, ArmR = 0.045f, LegR = 0.058f, HeadR = 0.096f };
+                    fig = new Figure { Height = 1.79f, Shoulder = 0.392f, Belly = 0.005f, ArmR = 0.045f, LegR = 0.058f, HeadR = 0.096f };
                     shirt = new[] { 0.46f, 0.24f, 0.20f }; trousers = new[] { 0.20f, 0.22f, 0.28f }; skin = new[] { 0.78f, 0.64f, 0.50f };
                     break;
                 case 1:
-                    fig = new Figure { Height = 1.66f, Shoulder = 0.436f, Belly = 0.045f, ArmR = 0.052f, LegR = 0.072f, HeadR = 0.099f };
+                    fig = new Figure { Height = 1.66f, Shoulder = 0.424f, Belly = 0.045f, ArmR = 0.052f, LegR = 0.072f, HeadR = 0.099f };
                     shirt = new[] { 0.20f, 0.28f, 0.44f }; trousers = new[] { 0.28f, 0.27f, 0.26f }; skin = new[] { 0.66f, 0.50f, 0.38f };
                     break;
                 default:
-                    fig = new Figure { Height = 1.58f, Shoulder = 0.352f, Belly = 0.000f, ArmR = 0.040f, LegR = 0.053f, HeadR = 0.090f };
+                    fig = new Figure { Height = 1.58f, Shoulder = 0.344f, Belly = 0.000f, ArmR = 0.040f, LegR = 0.053f, HeadR = 0.090f };
                     shirt = new[] { 0.34f, 0.36f, 0.24f }; trousers = new[] { 0.20f, 0.21f, 0.24f }; skin = new[] { 0.84f, 0.72f, 0.60f };
                     break;
             }
             var pose = new Pose
             {
-                Lean = 0.02f, ArmSwingL = -0.02f,
+                Lean = 0.02f, ArmIn = 0.086f, WristIn = 0.034f, ArmSwingL = -0.02f,
                 ArmSwingR = holdNote ? -0.95f : 0.02f,   // arms hang; the right arm comes up to pay
                 LegSwingL = -0.04f, LegSwingR = 0.05f, HeadTurn = 0.16f, HoldNote = holdNote,
                 LongSleeves = true,
             };
-            Add(parts, "customer", fig, pose, pos, yaw, shirt, trousers, skin, "galabeya");
+            Add(parts, namePrefix, fig, pose, pos, yaw, shirt, trousers, skin, "galabeya");
         }
 
         /// <summary>Four figures: two at the counter, two crossing the street.</summary>
