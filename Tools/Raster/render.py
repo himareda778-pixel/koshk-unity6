@@ -140,9 +140,18 @@ t_sky = np.clip(dirs[..., 1] * 0.5 + 0.5, 0, 1)[..., None]
 color = (gndc + (zen - gndc) * t_sky) * sky_i
 depth = np.full((H, W), 1e9, np.float32)
 oid = np.full((H, W), -1, np.int16)
+prot_any = np.zeros((H, W), bool)
+cur_prot = np.zeros((H, W), bool)
 
+PROTECT = ("sign", "priceBoard", "boardHang", "vendor_", "custB_", "walkA_", "walkB_",
+           "grill", "tray", "tameya", "ful", "salad", "loaf",
+           "fryer", "fryerVat", "fryerBasket", "fryerHandle", "fryerItem")
 for oi, o in enumerate(objs):
     mat = mats[o["mat"]]
+    is_prot = o["name"].startswith(PROTECT)
+    # the pointer is meant to land on the fryer, so only the things a pointer must never sit on
+    # block the cursor: the sign, the price board and the people
+    is_cur_prot = o["name"].startswith(("sign", "priceBoard", "boardHang", "vendor_", "custB_", "walkA_", "walkB_"))
     V, N, UV, C, T = o["V"], o["N"], o["UV"], o["C"], o["T"]
     for tri in T:
         P = V[tri]; Nn = N[tri]; U = UV[tri]; Cc = C[tri]
@@ -163,6 +172,10 @@ for oi, o in enumerate(objs):
         mask = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
         if not mask.any(): continue
         zpix = 1.0 / np.maximum(w0 / z[0] + w1 / z[1] + w2 / z[2], 1e-9)
+        if is_prot:
+            prot_any[y0:y1, x0:x1] |= mask
+        if is_cur_prot:
+            cur_prot[y0:y1, x0:x1] |= mask
         hit = mask & (zpix < depth[y0:y1, x0:x1])
         if not hit.any(): continue
         w = np.stack([w0, w1, w2], axis=-1); w = w / np.maximum(w.sum(axis=-1, keepdims=True), 1e-9)
@@ -297,11 +310,7 @@ img = (lin2srgb(color) * 255).astype(np.uint8)
 # against a measured mask of those objects, not by eye, and a rect that lands on one fails the
 # render instead of shipping. The ticket goes on the pavement in front of the counter, the one
 # large empty region in this frame.
-PROTECT = ("sign", "priceBoard", "boardHang", "vendor_", "custB_", "walkA_", "walkB_")
-prot = np.zeros((H, W), bool)
-for oi, o in enumerate(objs):
-    if o["name"].startswith(PROTECT):
-        prot |= (oid == oi)
+prot = prot_any
 _ii = np.zeros((H + 1, W + 1), np.int64)
 _ii[1:, 1:] = np.cumsum(np.cumsum(prot.astype(np.int64), 0), 1)
 def hits(x, y, w, h):
@@ -324,6 +333,10 @@ def place(name, w, h, target, blocked):
     return (best[1], best[2], w, h)
 
 import os as _os
+_probe = _os.environ.get("PROBE")
+if _probe:
+    _x, _y, _w, _h = [int(v) for v in _probe.split(",")]
+    print("probe (%d,%d,%d,%d): %d protected px" % (_x, _y, _w, _h, hits(_x, _y, _w, _h)))
 placed = {}
 blocked = []
 # the HUD keeps its authored corner, but it is checked, not trusted
@@ -360,7 +373,7 @@ if placed:
 # protected object: a pointer that lands on a face or the sign means the aim is wrong, not the art.
 if "cursor" in scene:
     cx, cy = int(scene["cursor"]["x"]), int(scene["cursor"]["y"])
-    if 0 <= cy < H and 0 <= cx < W and prot[cy, cx]:
+    if 0 <= cy < H and 0 <= cx < W and cur_prot[cy, cx]:
         raise SystemExit("cursor (%d,%d) lands on a protected object" % (cx, cy))
     base = Image.fromarray(img).convert("RGBA")
     d = ImageDraw.Draw(base)
