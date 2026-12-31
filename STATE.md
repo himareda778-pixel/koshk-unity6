@@ -125,3 +125,25 @@ Not done: nothing in the runtime binds a renderer's LODGroup to these chains yet
 2. The playable loop, smallest version: one customer, one order, pick the item, fry it
    (raw / perfect / burnt), assemble in bread, hand it over, take the money, day ends with a bill.
    No upgrades, no popularity curve, no second location.
+
+### Loop and noise (commits 8b11142, daa87c9)
+
+`Loop.cs`: the smallest playable day, pure logic, headless. Phases Idle -> CustomerAtCounter ->
+OrderTaken -> ItemPicked -> Frying -> Fried -> Assembled -> Served -> Paid -> DayOver. Doneness by
+time: ideal 6.0 s, perfect window +-1.6 s, burnt past 7.6 s. Burnt sells at half price and still
+pays the ingredient cost. Prices from the board (8/6/12 EGP); ASSUMED and to be corrected by the
+user: 2.60 EGP cost per item, 45 s patience. Measured day (seed 7, 240 s, bot): 25 served,
+13 burnt, 0 walked, net 10,300 piastres.
+`Tools/SceneDump --loop` runs it.
+
+`Noise.cs`: gradient noise, fbm, cellular, and a stable `For(name, seed)` hash for per-copy
+variation. This is NOT FastNoise2 (the library is C++ and unavailable here); it is the same family
+of noise written in C#, and it must be described that way.
+
+## Next (parent's order, 11:01)
+
+1. HUD on screen: day clock, money, current step. Then the frame shows a transaction happening.
+2. The fryer press: walk up, press, item fries, press again, comes out raw/perfect/burnt. Show two
+   states side by side in the frame if needed.
+3. The customer's order as a ticket.
+4. Noise variation, then the rest of the design document.
