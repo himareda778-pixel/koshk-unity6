@@ -210,7 +210,7 @@ def ticket_world():
     d.line([(36, 420), (w - 36, 420)], fill=(150, 104, 66), width=6)
     img.convert("RGB").save("/tmp/tex/ticket_world.png")
     np.asarray(img.convert("RGB"), np.uint8).tofile("/tmp/tex/ticket_world.raw")
-    img.convert("RGB").save("/workspace/koshk/Assets/Textures/ticket.png")
+    img.convert("RGB").save("Assets/Textures/ticket.png")
     print("ticket_world: 512x512 written")
 
 if __name__ == "__main__":
