@@ -34,7 +34,8 @@ namespace Koshk.Core
     public sealed class Order
     {
         public string Item;         // "فول" or "طعمية" or "ساندوتش"
-        public int Price;           // piastres, from the price board
+        public int Price;           // piastres, from the price board, for the whole order
+        public int Qty;             // how many the customer asked for
         public float PatienceLeft;  // seconds before the customer walks
     }
 
@@ -80,14 +81,16 @@ namespace Koshk.Core
         {
             if (Phase != Phase.Idle) return;
             int r = rng.Next(3);
+            int qty = rng.Next(4) == 0 ? 2 : 1;
             Current = new Order
             {
                 Item = r == 0 ? "فول" : r == 1 ? "طعمية" : "ساندوتش",
-                Price = r == 0 ? PriceFul : r == 1 ? PriceTaameya : PriceSandwich,
+                Price = (r == 0 ? PriceFul : r == 1 ? PriceTaameya : PriceSandwich) * qty,
+                Qty = qty,
                 PatienceLeft = Patience,
             };
             Phase = Phase.CustomerAtCounter;
-            Log.Add("customer wants " + Current.Item);
+            Log.Add("customer wants " + qty + " x " + Current.Item);
         }
 
         /// <summary>The player greets and takes the order.</summary>
@@ -153,7 +156,7 @@ namespace Koshk.Core
             if (Phase != Phase.Served) return 0;
             int paid = Result == Doneness.Burnt ? Current.Price / 2 : Current.Price;
             Day.RevenuePiastres += paid;
-            Day.IngredientPiastres += CostPerItem;
+            Day.IngredientPiastres += CostPerItem * (Current != null && Current.Qty > 0 ? Current.Qty : 1);
             Day.Served++;
             Phase = Phase.Paid;
             Log.Add("paid " + paid + " piastres");

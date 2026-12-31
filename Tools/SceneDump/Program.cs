@@ -235,15 +235,17 @@ static class Program
                         ? (loop.FryTimer < 4.0f ? "foodRaw" : "foodFried")
                     : loop.Result == Koshk.Core.Doneness.Burnt ? "foodDark"
                     : loop.Result == Koshk.Core.Doneness.Raw ? "foodRaw" : "foodFried";
-            loop.Day.RevenuePiastres = 13200; loop.Day.IngredientPiastres = 2900;
+            // the money line is the loop's own running total, not a set figure: at 08:00 in an
+            // input frame that is 0, and the day strip is where it climbs
             int mins = 8 * 60 + (int)(loop.Clock * 60f / 60f);
             string clock = (mins / 60).ToString("00") + ":" + (mins % 60).ToString("00");
             int net = loop.Day.NetPiastres / 100;
             string step = StepLabel(loop);
             if (System.Array.IndexOf(args, "--nohud") < 0) {
-            sb.Append("\"hud\":{\"rect\":[800,20,456,120],\"clock\":\"").Append(clock)
+            sb.Append("\"hud\":{\"rect\":[800,20,456,160],\"clock\":\"").Append(clock)
               .Append("\",\"money\":\"").Append(net).Append(" ج\",\"step\":\"").Append(step)
-              .Append("\",\"fry\":\"").Append(loop.FryTimer.ToString("0.0")).Append("s\"},");
+              .Append("\",\"fry\":\"").Append(loop.FryTimer.ToString("0.0"))
+              .Append("s\",\"order\":\"").Append(Koshk.Core.Hud.OrderLine(loop)).Append("\"},");
             if (cursorDown || inputStep == "aim")
                 sb.Append("\"cursor\":{\"x\":").Append(pointerX.ToString("0")).Append(",\"y\":").Append(pointerY.ToString("0"))
                   .Append(",\"down\":").Append(cursorDown ? "true" : "false").Append("},");

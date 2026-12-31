@@ -35,6 +35,15 @@ namespace Koshk.Core
             return (mins / 60).ToString("00") + ":" + (mins % 60).ToString("00");
         }
 
+        /// <summary>What was ordered and how many, at HUD size. The paper slip on the counter is a
+        /// prop: a counter slip is never read from across the street, so the order lives here.</summary>
+        public static string OrderLine(Loop loop)
+        {
+            if (loop.Current == null) return "";
+            int q = loop.Current.Qty > 0 ? loop.Current.Qty : 1;
+            return loop.Current.Item + " \u0639\u062f\u062f " + q;   // "طعمية عدد 2": only glyphs the Arabic face has
+        }
+
         public static string Money(Loop loop)
         {
             return (loop.Day.NetPiastres / 100) + " ج";

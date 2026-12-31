@@ -345,6 +345,15 @@ if "hud" in scene:
     n = hits(r[0], r[1], r[2], r[3])
     if n:
         raise SystemExit("overlay hud: covers %d protected px at %s" % (n, r))
+    # the HUD art is painted from a scene by boards.py, so a render of a *different* scene would
+    # otherwise composite a stale HUD and quietly show the wrong step. Prove the art matches.
+    import hashlib as _hashlib, json as _json
+    _want = _hashlib.sha1(_json.dumps(scene["hud"], sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    _stamp = "/tmp/tex/hud.stamp"
+    _got = open(_stamp).read().strip() if _os.path.exists(_stamp) else ""
+    if _got != _want:
+        raise SystemExit("stale hud art: /tmp/tex/hud.png was not drawn from this scene "
+                         "(stamp %s, want %s). Run boards.py on this scene first." % (_got[:8], _want[:8]))
     placed["hud"] = tuple(r); blocked.append(tuple(r))
 if "ticket" in scene:
     r = scene["ticket"]["rect"]

@@ -8,7 +8,7 @@ namespace Koshk.Runtime
 {
     /// <summary>The HUD in the build, built at runtime and driven by the loop.
     ///
-    /// The same rect the offline frame uses (456x120 at 800,20 on a 1280x720 frame) is reproduced as
+    /// The same rect the offline frame uses (456x160 at 800,20 on a 1280x720 frame) is reproduced as
     /// a right-aligned panel, and every string comes from `Koshk.Core.Hud`, so the build and the frame
     /// cannot disagree about the step.
     ///
@@ -21,7 +21,7 @@ namespace Koshk.Runtime
         public KioskRuntime Runtime;
         public int DesignWidth = 1280, DesignHeight = 720;
 
-        object clock, money, step, fry;
+        object clock, money, step, fry, order;
         Type textType;
 
         void Start()
@@ -38,6 +38,7 @@ namespace Koshk.Runtime
             Set(money, Hud.Money(loop));
             Set(step, Hud.Step(loop));
             Set(fry, Hud.Fry(loop));
+            Set(order, Hud.OrderLine(loop));
         }
 
         void Build()
@@ -72,7 +73,7 @@ namespace Koshk.Runtime
             pr.anchorMin = new Vector2(1f, 1f);
             pr.anchorMax = new Vector2(1f, 1f);
             pr.pivot = new Vector2(1f, 1f);
-            pr.sizeDelta = new Vector2(456f, 120f);
+            pr.sizeDelta = new Vector2(456f, 160f);
             pr.anchoredPosition = new Vector2(-24f, -20f);
             var img = panel.AddComponent<Image>();
             img.color = new Color(0.08f, 0.09f, 0.10f, 0.88f);
@@ -82,6 +83,9 @@ namespace Koshk.Runtime
             money = AddText(panel.transform, new Vector2(-92f, -52f), 28, new Color(0.93f, 0.91f, 0.85f));
             step = AddText(panel.transform, new Vector2(-214f, -8f), 30, new Color(0.78f, 0.65f, 0.41f));
             fry = AddText(panel.transform, new Vector2(-214f, -58f), 26, new Color(0.93f, 0.91f, 0.85f));
+            // the order line: what was asked for and how many, at reading size. The paper slip on
+            // the counter stays a prop, the same way a real kiosk shows the order on the till.
+            order = AddText(panel.transform, new Vector2(-96f, -104f), 32, new Color(0.78f, 0.65f, 0.41f));
 
             if (rtl) Debug.Log("[kiosk] HUD text uses RTLTMPro.");
         }

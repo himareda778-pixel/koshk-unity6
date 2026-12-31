@@ -116,7 +116,17 @@ def hud(h):
     # left column: the step, right-aligned against a fixed edge so it sits under the clock column
     rtl(d, (214, 12), h["step"], font(30), gold)
     d.text((214, 58), h["fry"], font=font(26, latin=True), fill=cream, anchor="ra")
+    # the order, on its own row at reading size: a counter slip is a prop, this is what the
+    # player actually reads to know what to fry
+    if h.get("order"):
+        d.line([(16, 96), (w - 16, 96)], fill=(70, 72, 78), width=1)
+        rtl(d, (w - 20, 104), "الطلب", font(19), dim)
+        rtl(d, (w - 96, 100), h["order"], font(32), gold)
     img.save("/tmp/tex/hud.png")
+    # a stamp, so a render can prove the HUD art it composites was drawn from this exact scene
+    import hashlib, json as _json
+    open("/tmp/tex/hud.stamp", "w").write(
+        hashlib.sha1(_json.dumps(h, sort_keys=True, ensure_ascii=False).encode()).hexdigest())
     print("hud: %dx%d written" % (w, hh))
 
 def ticket(tk):
