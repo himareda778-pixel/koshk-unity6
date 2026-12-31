@@ -146,10 +146,22 @@ static class Program
     {
         if (args.Length > 1 && args[0] == "--lod") { LodReport(args[1]); return; }
         if (args.Length > 0 && args[0] == "--loop") { RunLoop(); return; }
-        bool fryerOut = args.Length > 1 && args[1] == "out";
+        string state = args.Length > 1 ? args[1] : "fry";
+        bool fryerOut = state == "out";
+        float fryAt = state == "raw" ? 1.5f : state == "out" ? 9.0f : 5.2f;
+        // a close camera, so the food can be shown at a size where its colour reads
+        string cam = null;
+        foreach (var a in args) if (a.StartsWith("--cam=")) cam = a.Substring(6);
         string outPath = args.Length > 0 ? args[0] : "/tmp/scene.json";
         var sb = new StringBuilder();
-        sb.Append("{\"camera\":{\"pos\":[2.90,1.58,-5.60],\"target\":[-0.60,1.15,0.30],\"fovY\":34.5,\"width\":1280,\"height\":720},");
+        if (cam != null)
+        {
+            var c = cam.Split(',');
+            sb.Append("{\"camera\":{\"pos\":[").Append(c[0]).Append(',').Append(c[1]).Append(',').Append(c[2])
+              .Append("],\"target\":[").Append(c[3]).Append(',').Append(c[4]).Append(',').Append(c[5])
+              .Append("],\"fovY\":").Append(c[6]).Append(",\"width\":1280,\"height\":720},");
+        }
+        else sb.Append("{\"camera\":{\"pos\":[2.90,1.58,-5.60],\"target\":[-0.60,1.15,0.30],\"fovY\":34.5,\"width\":1280,\"height\":720},");
         sb.Append("\"sun\":{\"dir\":[-0.42,-0.72,0.55],\"color\":[1.0,0.93,0.80],\"intensity\":3.0},");
         sb.Append("\"sky\":{\"zenith\":[0.34,0.46,0.62],\"horizon\":[0.74,0.70,0.63],\"ground\":[0.16,0.15,0.14],\"intensity\":0.95,\"fog\":0.009},");
         {
@@ -168,8 +180,8 @@ static class Program
         {
             var loop = new Koshk.Core.Loop(7);
             loop.Arrive(); loop.TakeOrder(); loop.PickItem(); loop.StartFry();
-            while (loop.FryTimer < 5.2f) loop.Tick(1f / 30f);
-            if (fryerOut) { while (loop.FryTimer < 9.0f) loop.Tick(1f / 30f); loop.StopFry(); }   // pressed again: out of the oil, too late
+            while (loop.FryTimer < fryAt) loop.Tick(1f / 30f);
+            if (state != "fry") loop.StopFry();   // pressed again: out of the oil, too late
             loop.Day.RevenuePiastres = 13200; loop.Day.IngredientPiastres = 2900;
             int mins = 8 * 60 + (int)(loop.Clock * 60f / 60f);
             string clock = (mins / 60).ToString("00") + ":" + (mins % 60).ToString("00");
@@ -177,11 +189,13 @@ static class Program
             string step = loop.Phase == Koshk.Core.Phase.Frying ? "اقلي"
                         : loop.Result == Koshk.Core.Doneness.Perfect ? "تمام"
                         : loop.Result == Koshk.Core.Doneness.Raw ? "نيء" : "محروق";
+            if (System.Array.IndexOf(args, "--nohud") < 0) {
             sb.Append("\"hud\":{\"rect\":[800,20,456,120],\"clock\":\"").Append(clock)
               .Append("\",\"money\":\"").Append(net).Append(" ج\",\"step\":\"").Append(step)
               .Append("\",\"fry\":\"").Append(loop.FryTimer.ToString("0.0")).Append("s\"},");
             sb.Append("\"ticket\":{\"rect\":[812,152,276,150],\"title\":\"طلب جديد\",\"item\":\"")
               .Append(loop.Current.Item).Append("\",\"price\":\"").Append(loop.Current.Price / 100).Append(" ج\"},");
+            }
         }
         sb.Append("\"lamps\":[{\"pos\":[-0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.72,1.82,-0.50],\"color\":[1.0,0.82,0.55],\"intensity\":20.0,\"range\":1.1},{\"pos\":[0.10,1.20,0.72],\"color\":[1.0,0.90,0.74],\"intensity\":9.0,\"range\":1.0}],");
         sb.Append("\"materials\":{");
@@ -206,7 +220,7 @@ static class Program
         sb.Append("\"oil\":").Append(Mat("/tmp/tex/Metal032/color.raw", "/tmp/tex/Metal032/normal.raw", "/tmp/tex/Metal032/rough.raw", 0.25f, 0.0f, 0.35f, "[0.88,0.60,0.16]")).Append(',');
         sb.Append("\"foodBread\":").Append(Mat("/tmp/tex/wood/color.raw", "/tmp/tex/wood/normal.raw", "/tmp/tex/wood/rough.raw", 0.22f, 0f, 1f, "[1.45,1.10,0.80]")).Append(',');
         sb.Append("\"foodDark\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.18f, 0f, 1f, "[0.46,0.32,0.20]")).Append(',');
-        sb.Append("\"foodRaw\":").Append(Mat("/tmp/tex/wf/color.raw", "/tmp/tex/wf/normal.raw", "/tmp/tex/wf/rough.raw", 0.10f, 0f, 1f, "[1.55,1.34,0.96]")).Append(',');
+        sb.Append("\"foodRaw\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.10f, 0f, 1f, "[2.55,2.35,1.95]")).Append(',');
         sb.Append("\"foodFried\":").Append(Mat("/tmp/tex/wf/color.raw", "/tmp/tex/wf/normal.raw", "/tmp/tex/wf/rough.raw", 0.12f, 0f, 1f, "[1.25,0.92,0.50]")).Append(',');
         sb.Append("\"foodGreen\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.15f, 0f, 1f, "[0.38,0.56,0.26]")).Append(',');
         sb.Append("\"paper\":").Append(Mat("/tmp/tex/conc/color.raw", "/tmp/tex/conc/normal.raw", "/tmp/tex/conc/rough.raw", 0.12f, 0f, 1f, "[0.92,0.91,0.87]")).Append(',');
@@ -226,8 +240,8 @@ static class Program
         {
             var probe = new Koshk.Core.Loop(7);
             probe.Arrive(); probe.TakeOrder(); probe.PickItem(); probe.StartFry();
-            while (probe.FryTimer < (fryerOut ? 9.0f : 5.2f)) probe.Tick(1f / 30f);
-            if (fryerOut) probe.StopFry();
+            while (probe.FryTimer < fryAt) probe.Tick(1f / 30f);
+            if (state != "fry") probe.StopFry();
             string foodMat = probe.Phase == Koshk.Core.Phase.Frying
                 ? (probe.FryTimer < 4.0f ? "foodRaw" : "foodFried")
                 : probe.Result == Koshk.Core.Doneness.Burnt ? "foodDark"
