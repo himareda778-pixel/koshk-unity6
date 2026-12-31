@@ -73,7 +73,18 @@ machine did not reach: under 4 s pale (`foodRaw`), 4-7.2 s golden (`foodFried`),
 Scene dump states: `<out> raw|fry|out` and `--cam=px,py,pz,tx,ty,tz,fov`.
 Frame 16 is the raw/golden/burnt strip, cropped from the user's camera at 4x.
 
-## Open defect: the fryer cannot be seen
+## Resolved: the fryer is visible (commit 72a7d29)
+
+`priceBoard` moved from x -0.55 to +0.62 with its hangers (-0.95 -> +0.22, -0.15 -> +1.02).
+Counter eye-line camera that now shows the fryer: `--cam=-0.58,1.62,-1.75,-0.58,1.36,0.02,40`.
+Frame 17 is the doneness strip at that camera, same framing in all three panels.
+
+Measure doneness by masking to the piece pixels (a fixed box at the basket intersected with the
+pixels that change between renders). Unmasked box means are mostly wall and lamp and hide the
+difference: that is how a mid-brown `foodDark` passed as "black". Current piece-pixel luma out of
+255: raw 225.4, golden 158.9, burnt 89.9 (tint [0.055,0.042,0.036]).
+
+## Old defect (fixed): the fryer could not be seen
 
 The hanging price board blocks the fryer from every front angle, and the kiosk is too shallow to
 put a camera behind it. Four camera positions tried: two inside the board, one inside the back
@@ -83,9 +94,10 @@ the kiosk a step-back in depth. Recommended: move the board. Waiting on the pare
 the parent may prefer to go straight to input and leave it.
 
 ## Next
-1. The board move (or the parent's alternative), then a real close-up of the three doneness states.
-2. The ticket onto the counter, now that placement is measured.
-3. Input: a cursor and one press that drives StartFry/StopFry for real.
+1. The ticket onto the counter as real geometry on the counter surface, not a screen overlay.
+2. Input: a cursor and one press that drives StartFry/StopFry for real.
+3. Re-inspect and send the play pair (frame 15a/15b) re-rendered with the moved board; the files
+   in /tmp are regenerated but were not inspected before the run ended.
 
 ## Next (older)
 
