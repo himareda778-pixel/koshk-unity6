@@ -53,7 +53,41 @@ sun, or a ring still inside the head. One render to test.
 - `/tmp/tex/puff.raw` + `Assets/Textures/puff.png`: the billboard.
 - SceneDump emits a `sprites` array; render.py does not composite it yet.
 
+
+## Overlay placement is a rule now (commit c7c35e9)
+
+`Tools/Raster/render.py` rasterises an object-id buffer beside the depth buffer, masks the
+protected objects (`sign`, `signFace`, `priceBoard`, `boardHang*`, `vendor_*`, `custB_*`,
+`walkA_*`, `walkB_*`) and places the ticket by scanning for a rect with zero protected pixels,
+nearest the pavement in front of the counter. The HUD keeps its authored rect but is checked.
+A rect that lands on anything protected makes the render exit non-zero and print the pixel count.
+Placed today: hud (800,20,456,120), ticket (552,552,276,150), both 0 protected px.
+Do not hand-place an overlay again: extend the protected list or move the target, and let the
+scan find the rect. `--nohud` on the scene dump drops both overlays for a detail shot.
+
+## The food (commit 6bd66b5)
+
+Six `fryerItem` spheres sit in the basket and travel with it when it lifts. Their material is
+chosen from the loop's judgement in the scene dump, so a frame cannot claim a doneness the
+machine did not reach: under 4 s pale (`foodRaw`), 4-7.2 s golden (`foodFried`), Burnt `foodDark`.
+Scene dump states: `<out> raw|fry|out` and `--cam=px,py,pz,tx,ty,tz,fov`.
+Frame 16 is the raw/golden/burnt strip, cropped from the user's camera at 4x.
+
+## Open defect: the fryer cannot be seen
+
+The hanging price board blocks the fryer from every front angle, and the kiosk is too shallow to
+put a camera behind it. Four camera positions tried: two inside the board, one inside the back
+wall, one showing the board instead of the fryer. A player at the counter has the same problem.
+Options: move the board to the right-hand side, raise the fryer above the counter line, or give
+the kiosk a step-back in depth. Recommended: move the board. Waiting on the parent's word, and
+the parent may prefer to go straight to input and leave it.
+
 ## Next
+1. The board move (or the parent's alternative), then a real close-up of the three doneness states.
+2. The ticket onto the counter, now that placement is measured.
+3. Input: a cursor and one press that drives StartFry/StopFry for real.
+
+## Next (older)
 
 1. Composite the sprites in render.py (depth-tested alpha blend, sorted far to near) and put the
    steam in a frame.
