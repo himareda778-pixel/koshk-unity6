@@ -98,3 +98,30 @@ sun, or a ring still inside the head. One render to test.
 1. meshoptimizer LODs with before/after counts per object.
 2. FastNoise2 variation.
 3. The vendor's face at 6.4 m is still the weakest thing; eye marks are softer but he is lit flat.
+
+### LOD (commit 5a31a9f, selector 1be62fa)
+
+`Assets/Scripts/Core/Lod.cs`: vertex-clustering chains, 3 levels per part, UV/colour averaged
+inside each cell so the baked occlusion survives. Chosen over quadric edge collapse because the
+meshes are lofts/capsules/boxes at 6-8 mm edges, the cost at 5 m is vertex count, and clustering
+keeps the topology closed so the winding check stays meaningful.
+
+Measured (Tools/SceneDump --lod):
+- 39,450 tris -> LOD1 18,590 (47.1%) -> LOD2 10,618 (26.9%).
+- People are 20,584 of 39,450 (52%) and fall to 2,832 at LOD2. Their cell is 45 mm, the stall's 30 mm.
+- The pavement does NOT reduce: 6,400v/3,200t -> 640v/3,200t. Flat grid, spacing wider than the
+  cell. Needs a coarser grid with the joints in a normal map. Not an LOD problem. Left as is.
+
+`LodSelector`: Unity's rule, screen height = size / (2 d tan(fov/2)), level thresholds divided by
+the tier's LOD bias. A 1.72 m figure: Low 0.7 -> L1 at 12 m; Medium 1.0 -> L1 at 12 m;
+High 1.3 -> L0 at 12 m. So the tier changes which level is drawn.
+
+Not done: nothing in the runtime binds a renderer's LODGroup to these chains yet.
+
+## Next (in order, per parent)
+
+1. FastNoise2-style variation between copies (no FastNoise2 library available here: implement the
+   same noise types in C# and say so).
+2. The playable loop, smallest version: one customer, one order, pick the item, fry it
+   (raw / perfect / burnt), assemble in bread, hand it over, take the money, day ends with a bill.
+   No upgrades, no popularity curve, no second location.
