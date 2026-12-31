@@ -16,9 +16,9 @@ namespace Koshk.Runtime
     /// QualitySettings and Application. Nothing is recorded without being applied: `Apply` is the
     /// only path that changes state, and it is called at start and on every press.
     ///
-    /// The panel is laid out in the same design units (1280x720) and the same order as the offline
-    /// panel art, and every number it prints comes from `Koshk.Core.Quality`, so the build and the
-    /// frame cannot show different tiers.
+    /// The words are sprites from the offline-baked Arabic atlas, laid out in the same design units
+    /// (1280x720) and the same order as the reference panel, and every number it prints comes from
+    /// `Koshk.Core.Quality`, so the build and the frame cannot show different tiers.
     ///
     /// The keyboard shortcut exists because a kiosk panel with no mouse attached still has to be
     /// changeable by whoever sets the machine up.</summary>
@@ -32,15 +32,17 @@ namespace Koshk.Runtime
         const int DesignWidth = 1280, DesignHeight = 720;
         const float PanelW = 440f, PanelH = 296f, PanelX = 80f, PanelY = 100f;
 
-        object currentText, buttonText;
-        readonly List<object> rowNames = new List<object>();
-        readonly List<object> rowRes = new List<object>();
-        readonly List<object> rowNums = new List<object>();
+        ArabicLine current, buttonLabel;
+        readonly List<ArabicLine> rowNames = new List<ArabicLine>();
+        readonly List<ArabicLine> rowRes = new List<ArabicLine>();
+        readonly List<ArabicLine> rowNums = new List<ArabicLine>();
         readonly List<Image> rowBars = new List<Image>();
         readonly List<Image> rowRules = new List<Image>();
         static readonly Color Cream = new Color(0.933f, 0.910f, 0.855f);
         static readonly Color Gold = new Color(0.776f, 0.651f, 0.408f);
         static readonly Color Dim = new Color(0.63f, 0.63f, 0.61f);
+        static readonly string[] TierAr = { "منخفض", "متوسط", "عالي" };
+        static readonly string[] TierEn = { "low", "med", "high" };
 
         void Start()
         {
@@ -99,8 +101,6 @@ namespace Koshk.Runtime
             }
             else
             {
-                // no URP asset assigned yet: the QualitySettings half is applied, and the render
-                // scale lands the first time a pipeline asset is present
                 Debug.LogWarning("[kiosk] no URP asset on GraphicsSettings: render scale " +
                                  p.RenderScale.ToString("0.00") + " not applied this time.");
             }
@@ -153,30 +153,30 @@ namespace Koshk.Runtime
             bg.color = new Color(0.063f, 0.067f, 0.078f, 0.965f);
             bg.raycastTarget = false;
 
-            KioskText.Label(panelGo.transform, 24f, 12f, 320f, 36f, 30, Cream, "Right", "الجودة و الدقة");
-            currentText = KioskText.Label(panelGo.transform, 20f, 14f, 220f, 30f, 22, Gold, "Left", "");
+            var t = panelGo.transform;
+            new ArabicLine(t, PanelW - 20f, 4f, 28f, Cream, true, "qTitle").Set("q:title");
+            current = new ArabicLine(t, 20f, 8f, 22f, Gold, true, "qCurrent", leftAlign: true);
 
             float y = 64f;
             for (int i = 0; i < Quality.Count; i++)
             {
-                QualityProfile p = Quality.Get((Tier)i);
                 // the selected row is marked by a gold bar at its edge and a gold rule under it,
                 // never by a gold fill: a filled row would look like the filled button, and the row
                 // a player most needs to read would be the one with the least contrast
                 var barGo = new GameObject("Bar" + i);
-                barGo.transform.SetParent(panelGo.transform, false);
-                var br2 = barGo.AddComponent<RectTransform>();
-                br2.anchorMin = new Vector2(0f, 1f);
-                br2.anchorMax = new Vector2(0f, 1f);
-                br2.pivot = new Vector2(0f, 1f);
-                br2.sizeDelta = new Vector2(5f, 60f);
-                br2.anchoredPosition = new Vector2(PanelW - 10f, -y + 8f);
+                barGo.transform.SetParent(t, false);
+                var br = barGo.AddComponent<RectTransform>();
+                br.anchorMin = new Vector2(0f, 1f);
+                br.anchorMax = new Vector2(0f, 1f);
+                br.pivot = new Vector2(0f, 1f);
+                br.sizeDelta = new Vector2(5f, 60f);
+                br.anchoredPosition = new Vector2(PanelW - 10f, -y + 2f);
                 var bar = barGo.AddComponent<Image>();
                 bar.raycastTarget = false;
                 rowBars.Add(bar);
 
                 var ruleGo = new GameObject("Rule" + i);
-                ruleGo.transform.SetParent(panelGo.transform, false);
+                ruleGo.transform.SetParent(t, false);
                 var rr = ruleGo.AddComponent<RectTransform>();
                 rr.anchorMin = new Vector2(0f, 1f);
                 rr.anchorMax = new Vector2(0f, 1f);
@@ -187,22 +187,25 @@ namespace Koshk.Runtime
                 rule.raycastTarget = false;
                 rowRules.Add(rule);
 
-                rowNames.Add(KioskText.Label(panelGo.transform, PanelW - 20f - 200f, y - 2f, 200f, 34f, 24, Cream, "Right", p.NameAr));
-                rowRes.Add(KioskText.Label(panelGo.transform, 22f, y, 200f, 30f, 22, Cream, "Left", p.Width + "x" + p.Height));
-                rowNums.Add(KioskText.Label(panelGo.transform, 22f, y + 28f, 400f, 24f, 14, Dim, "Left", Quality.Numbers(p)));
+                rowNames.Add(new ArabicLine(t, PanelW - 20f, y - 5f, 24f, Cream, true, "rowName" + i)
+                    .With("q:tier:" + TierAr[i]));
+                rowRes.Add(new ArabicLine(t, 22f, y - 3f, 22f, Cream, false, "rowRes" + i, leftAlign: true)
+                    .With("q:res:" + TierEn[i]));
+                rowNums.Add(new ArabicLine(t, 22f, y + 26f, 14f, Dim, false, "rowNums" + i, leftAlign: true)
+                    .With("q:nums:" + TierEn[i]));
                 y += 58f;
             }
 
             // the pressable control: a real uGUI Button, gold filled, so a thumb on a phone screen
             // hits a target the size of a fingertip rather than a line of text
             var btnGo = new GameObject("ChangeQuality");
-            btnGo.transform.SetParent(panelGo.transform, false);
-            var br = btnGo.AddComponent<RectTransform>();
-            br.anchorMin = new Vector2(0f, 1f);
-            br.anchorMax = new Vector2(0f, 1f);
-            br.pivot = new Vector2(0f, 1f);
-            br.sizeDelta = new Vector2(PanelW - 41f, 44f);
-            br.anchoredPosition = new Vector2(20f, -244f);
+            btnGo.transform.SetParent(t, false);
+            var br2 = btnGo.AddComponent<RectTransform>();
+            br2.anchorMin = new Vector2(0f, 1f);
+            br2.anchorMax = new Vector2(0f, 1f);
+            br2.pivot = new Vector2(0f, 1f);
+            br2.sizeDelta = new Vector2(PanelW - 41f, 44f);
+            br2.anchoredPosition = new Vector2(20f, -244f);
             var img = btnGo.AddComponent<Image>();
             img.color = new Color(0.776f, 0.651f, 0.408f, 1f);
             var btn = btnGo.AddComponent<Button>();
@@ -213,33 +216,25 @@ namespace Koshk.Runtime
             btn.colors = colours;
             btn.onClick.AddListener(Cycle);
 
-            buttonText = KioskText.Label(btnGo.transform, 0f, 9f, PanelW - 48f, 28f, 22,
-                                         new Color(0.08f, 0.09f, 0.10f), "Center", "اضغط لتغيير الجودة");
-
-
+            buttonLabel = new ArabicLine(btnGo.transform, PanelW - 41f, 5f, 22f,
+                                         new Color(0.08f, 0.09f, 0.10f), true, "buttonLabel");
+            buttonLabel.Set("q:button");
         }
 
         void Refresh()
         {
-            KioskText.SetText(currentText, "الحالي: " + Settings.Profile.NameAr);
-
+            int tier = (int)Settings.Tier;
+            current.Set("q:cur:" + TierAr[tier]);
             for (int i = 0; i < rowBars.Count; i++)
             {
-                bool on = (int)Settings.Tier == i;
+                bool on = tier == i;
                 var mark = on ? new Color(0.776f, 0.651f, 0.408f, 1f) : new Color(0f, 0f, 0f, 0f);
                 rowBars[i].color = mark;
                 rowRules[i].color = mark;
-                Tint(rowNames[i], on ? Gold : Dim);
-                Tint(rowRes[i], on ? Gold : Cream);
-                Tint(rowNums[i], on ? Gold : Dim);
+                rowNames[i].Tint(on ? Gold : Dim);
+                rowRes[i].Tint(on ? Gold : Cream);
+                rowNums[i].Tint(on ? Gold : Dim);
             }
-        }
-
-        static void Tint(object comp, Color colour)
-        {
-            if (comp == null) return;
-            var p = comp.GetType().GetProperty("color");
-            if (p != null && p.CanWrite) { try { p.SetValue(comp, colour); } catch (System.Exception) { } }
         }
     }
 }
