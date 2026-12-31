@@ -123,6 +123,39 @@ static class Program
         Console.WriteLine("PHASE " + loop.Phase);
     }
 
+
+    static bool cursorDown;
+    static string foodMatOverride;
+    static float pointerX, pointerY;
+
+    static string StepLabel(Koshk.Core.Loop loop)
+    {
+        switch (loop.Phase)
+        {
+            case Koshk.Core.Phase.Idle: return "استنى";
+            case Koshk.Core.Phase.CustomerAtCounter: return "خد الطلب";
+            case Koshk.Core.Phase.OrderTaken: return "جهز الصنف";
+            case Koshk.Core.Phase.ItemPicked: return "اضغط القلاية";
+            case Koshk.Core.Phase.Frying: return "اقلي";
+            case Koshk.Core.Phase.Fried:
+                return loop.Result == Koshk.Core.Doneness.Perfect ? "تمام"
+                     : loop.Result == Koshk.Core.Doneness.Raw ? "نيء" : "محروق";
+            case Koshk.Core.Phase.Assembled: return "سلم";
+            case Koshk.Core.Phase.Served: return "خد الفلوس";
+            case Koshk.Core.Phase.Paid: return "خلصت";
+            default: return "خلص اليوم";
+        }
+    }
+
+    static Koshk.Core.PointerCamera CamFrom(string cam, int w, int h)
+    {
+        var c = cam.Split(',');
+        return new Koshk.Core.PointerCamera(
+            new Vec3(float.Parse(c[0], CultureInfo.InvariantCulture), float.Parse(c[1], CultureInfo.InvariantCulture), float.Parse(c[2], CultureInfo.InvariantCulture)),
+            new Vec3(float.Parse(c[3], CultureInfo.InvariantCulture), float.Parse(c[4], CultureInfo.InvariantCulture), float.Parse(c[5], CultureInfo.InvariantCulture)),
+            float.Parse(c[6], CultureInfo.InvariantCulture), w, h);
+    }
+
     static void LiftBasket(List<Kiosk.Part> parts)
     {
         // the basket is out of the oil: the same geometry, moved, so the state is visible in the
@@ -179,20 +212,58 @@ static class Program
         // the real state machine so the HUD cannot show a step the game is not in.
         {
             var loop = new Koshk.Core.Loop(7);
-            loop.Arrive(); loop.TakeOrder(); loop.PickItem(); loop.StartFry();
-            while (loop.FryTimer < fryAt) loop.Tick(1f / 30f);
-            if (state != "fry") loop.StopFry();   // pressed again: out of the oil, too late
+            string inputStep = null;
+            foreach (var a in args) if (a.StartsWith("--input=")) inputStep = a.Substring(8);
+            if (inputStep != null)
+            {
+                // the press path: the pointer is aimed at the fryer through the same camera the
+                // frame is drawn with, and the loop only moves because the ray reached the fryer
+                var pcam = cam != null
+                    ? CamFrom(cam, 1280, 720)
+                    : new Koshk.Core.PointerCamera(new Vec3(2.90f, 1.58f, -5.60f), new Vec3(-0.60f, 1.15f, 0.30f), 34.5f, 1280, 720);
+                var hitParts = Koshk.Core.Kiosk.Build();
+                pcam.Project(new Vec3(-0.58f, 1.345f, 0.02f), out pointerX, out pointerY);
+                loop.Arrive(); loop.TakeOrder(); loop.PickItem();
+                if (inputStep == "aim")
+                {
+                    var probeHit = Koshk.Core.Picker.Cast(hitParts, pcam.Pos, pcam.RayDir(pointerX, pointerY));
+                    Console.WriteLine("aim: pointer " + pointerX.ToString("0") + "," + pointerY.ToString("0")
+                        + " -> " + (probeHit.Any ? probeHit.Name + " at " + probeHit.Distance.ToString("0.00") + " m" : "nothing"));
+                }
+                if (inputStep == "fry" || inputStep == "done")
+                    Console.WriteLine(Koshk.Core.Press.At(hitParts, pcam, pointerX, pointerY, loop, loop.Log));
+                if (inputStep == "fry") { for (int i = 0; i < 30; i++) loop.Tick(1f / 30f); }
+                if (inputStep == "done")
+                {
+                    for (int i = 0; i < 600 && loop.FryTimer < 5.2f; i++) loop.Tick(1f / 30f);
+                    Console.WriteLine(Koshk.Core.Press.At(hitParts, pcam, pointerX, pointerY, loop, loop.Log));
+                }
+                cursorDown = inputStep != "aim";
+            }
+            else
+            {
+                loop.Arrive(); loop.TakeOrder(); loop.PickItem(); loop.StartFry();
+                while (loop.FryTimer < fryAt) loop.Tick(1f / 30f);
+                if (state != "fry") loop.StopFry();   // pressed again: out of the oil, too late
+            }
+            if (inputStep != null)
+                foodMatOverride = loop.Phase == Koshk.Core.Phase.ItemPicked ? "foodRaw"
+                    : loop.Phase == Koshk.Core.Phase.Frying
+                        ? (loop.FryTimer < 4.0f ? "foodRaw" : "foodFried")
+                    : loop.Result == Koshk.Core.Doneness.Burnt ? "foodDark"
+                    : loop.Result == Koshk.Core.Doneness.Raw ? "foodRaw" : "foodFried";
             loop.Day.RevenuePiastres = 13200; loop.Day.IngredientPiastres = 2900;
             int mins = 8 * 60 + (int)(loop.Clock * 60f / 60f);
             string clock = (mins / 60).ToString("00") + ":" + (mins % 60).ToString("00");
             int net = loop.Day.NetPiastres / 100;
-            string step = loop.Phase == Koshk.Core.Phase.Frying ? "اقلي"
-                        : loop.Result == Koshk.Core.Doneness.Perfect ? "تمام"
-                        : loop.Result == Koshk.Core.Doneness.Raw ? "نيء" : "محروق";
+            string step = StepLabel(loop);
             if (System.Array.IndexOf(args, "--nohud") < 0) {
             sb.Append("\"hud\":{\"rect\":[800,20,456,120],\"clock\":\"").Append(clock)
               .Append("\",\"money\":\"").Append(net).Append(" ج\",\"step\":\"").Append(step)
               .Append("\",\"fry\":\"").Append(loop.FryTimer.ToString("0.0")).Append("s\"},");
+            if (cursorDown || inputStep == "aim")
+                sb.Append("\"cursor\":{\"x\":").Append(pointerX.ToString("0")).Append(",\"y\":").Append(pointerY.ToString("0"))
+                  .Append(",\"down\":").Append(cursorDown ? "true" : "false").Append("},");
             sb.Append("\"ticket\":{\"rect\":[812,152,276,150],\"title\":\"طلب جديد\",\"item\":\"")
               .Append(loop.Current.Item).Append("\",\"price\":\"").Append(loop.Current.Price / 100).Append(" ج\"},");
             }
@@ -242,10 +313,10 @@ static class Program
             probe.Arrive(); probe.TakeOrder(); probe.PickItem(); probe.StartFry();
             while (probe.FryTimer < fryAt) probe.Tick(1f / 30f);
             if (state != "fry") probe.StopFry();
-            string foodMat = probe.Phase == Koshk.Core.Phase.Frying
+            string foodMat = foodMatOverride ?? (probe.Phase == Koshk.Core.Phase.Frying
                 ? (probe.FryTimer < 4.0f ? "foodRaw" : "foodFried")
                 : probe.Result == Koshk.Core.Doneness.Burnt ? "foodDark"
-                : probe.Result == Koshk.Core.Doneness.Raw ? "foodRaw" : "foodFried";
+                : probe.Result == Koshk.Core.Doneness.Raw ? "foodRaw" : "foodFried");
             foreach (var part in parts) if (part.Name.StartsWith("fryerItem")) part.Mat = foodMat;
         }
         int tris = 0, verts = 0, bad = 0;

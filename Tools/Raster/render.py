@@ -7,7 +7,7 @@ URP shading, shadow cascades, SSAO and post-processing do not appear here, and e
 which parts of the image are Unity-verified and which are rasteriser-only.
 """
 import json, sys, numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 scene = json.load(open(sys.argv[1]))
 out_path = sys.argv[2] if len(sys.argv) > 2 else "/tmp/frame.png"
@@ -355,6 +355,30 @@ if placed:
         base.alpha_composite(art, (int(r[0]), int(r[1])))
     img = np.asarray(base.convert("RGB"))
     print("overlays: " + "  ".join("%s %s" % (k, v) for k, v in placed.items()))
+# ---------------------------------------------------------------- pointer
+# The cursor is drawn where the input layer says the pointer is, and only if that pixel is not on a
+# protected object: a pointer that lands on a face or the sign means the aim is wrong, not the art.
+if "cursor" in scene:
+    cx, cy = int(scene["cursor"]["x"]), int(scene["cursor"]["y"])
+    if 0 <= cy < H and 0 <= cx < W and prot[cy, cx]:
+        raise SystemExit("cursor (%d,%d) lands on a protected object" % (cx, cy))
+    base = Image.fromarray(img).convert("RGBA")
+    d = ImageDraw.Draw(base)
+    down = bool(scene["cursor"].get("down"))
+    r = 13
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(20, 20, 24, 230), width=4)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(245, 240, 228, 255), width=2)
+    d.line([cx - 19, cy, cx - 6, cy], fill=(20, 20, 24, 230), width=3)
+    d.line([cx + 6, cy, cx + 19, cy], fill=(20, 20, 24, 230), width=3)
+    d.line([cx, cy - 19, cx, cy - 6], fill=(20, 20, 24, 230), width=3)
+    d.line([cx, cy + 6, cx, cy + 19], fill=(20, 20, 24, 230), width=3)
+    if down:
+        d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=(198, 166, 104, 255), outline=(20, 20, 24, 255))
+    else:
+        d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=(245, 240, 228, 255), outline=(20, 20, 24, 230))
+    img = np.asarray(base.convert("RGB"))
+    print("cursor: (%d,%d) %s" % (cx, cy, "down" if down else "up"))
+
 Image.fromarray(img).save(out_path)
 print("wrote %s  %dx%d  objects=%d  tris=%d  sprites=%d/%d  covered=%.0f%%" % (
     out_path, W, H, len(objs), sum(len(o["T"]) for o in objs), drawn, len(spr), 100.0 * (depth < 1e8).mean()))
