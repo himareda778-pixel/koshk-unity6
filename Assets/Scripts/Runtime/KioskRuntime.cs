@@ -94,7 +94,7 @@ namespace Koshk.Runtime
             var mf = go.AddComponent<MeshFilter>();
             var mr = go.AddComponent<MeshRenderer>();
             mf.sharedMesh = ToMesh(part);
-            mr.sharedMaterial = MaterialFor(part.Mat);
+            mr.sharedMaterial = MaterialFor(part);
             return go;
         }
 
@@ -139,20 +139,57 @@ namespace Koshk.Runtime
             }
         }
 
+        /// <summary>A material for one part, coloured from the part itself.
+        ///
+        /// URP's Lit shader has no COLOR in its vertex input, so `mesh.colors` is written into the
+        /// mesh and thrown away by the shader. Colour therefore has to arrive as a material, and it
+        /// has to arrive per part: the vendor's white shirt, the customer's navy galabeya and the
+        /// walkers' shirts all share the "cloth" material name and differ only in their vertex
+        /// colours, so one material per material name would paint them all the same. The rasteriser
+        /// multiplies the material tint by the vertex colour, so this does the same thing, and parts
+        /// that end up with the same colour share one material rather than one material each.
+        /// No MaterialPropertyBlock anywhere: that is incompatible with the SRP Batcher.</summary>
+        Material MaterialFor(Kiosk.Part part)
+        {
+            Color tint;
+            if (!Tints.TryGetValue(part.Mat, out tint)) tint = Color.white;
+            Color vc = AverageColour(part.Mesh);
+            Color final = new Color(tint.r * vc.r, tint.g * vc.g, tint.b * vc.b, 1f);
+            string key = part.Mat + "#" + Mathf.RoundToInt(final.r * 40f) + "_"
+                       + Mathf.RoundToInt(final.g * 40f) + "_" + Mathf.RoundToInt(final.b * 40f);
+            return MaterialFor(key, final);
+        }
+
+        /// <summary>The mean of a part's vertex colours: the tint the offline renderer multiplies
+        /// in, and the only per-part colour the mesh carries that the shader would otherwise drop.</summary>
+        static Color AverageColour(MeshData md)
+        {
+            int n = md.C.Count / 3;
+            if (n <= 0) return Color.white;
+            float r = 0f, g = 0f, b = 0f;
+            for (int i = 0; i < n; i++) { r += md.C[i * 3]; g += md.C[i * 3 + 1]; b += md.C[i * 3 + 2]; }
+            return new Color(r / n, g / n, b / n, 1f);
+        }
+
+        /// <summary>A material by name alone, for the fryer pieces whose colour is chosen by the
+        /// loop's own judgement of doneness rather than by the mesh.</summary>
         Material MaterialFor(string key)
+        {
+            Color c;
+            if (!Tints.TryGetValue(key, out c)) c = Color.white;
+            return MaterialFor(key, c);
+        }
+
+        Material MaterialFor(string key, Color colour)
         {
             Material m;
             if (materials.TryGetValue(key, out m)) return m;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
             m = new Material(shader) { name = "kiosk-" + key };
-            Color c;
-            if (Tints.TryGetValue(key, out c))
-            {
-                m.color = c;
-                if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
-                if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.35f);
-            }
+            m.color = colour;
+            if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", colour);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", 0.35f);
             materials[key] = m;
             return m;
         }
@@ -164,18 +201,15 @@ namespace Koshk.Runtime
             var verts = new Vector3[md.V.Count];
             var normals = new Vector3[md.N.Count];
             var uvs = new Vector2[md.V.Count];
-            var colors = new Color[md.V.Count];
             for (int i = 0; i < md.V.Count; i++)
             {
                 verts[i] = ToVector3(md.V[i]);
                 normals[i] = ToVector3(md.N[i]);
                 uvs[i] = new Vector2(md.U[i], md.Vv[i]);
-                colors[i] = new Color(md.C[i * 3], md.C[i * 3 + 1], md.C[i * 3 + 2]);
             }
             mesh.vertices = verts;
             mesh.normals = normals;
             mesh.uv = uvs;
-            mesh.colors = colors;
             mesh.triangles = md.T.ToArray();
             mesh.RecalculateBounds();
             return mesh;
