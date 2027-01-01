@@ -34,8 +34,35 @@ static class KioskSceneSetup
         }
         if (SessionState.GetBool(DoneKey, false)) return;
         SessionState.SetBool(DoneKey, true);
-        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null) return;
+
+        // The scene is committed in the repo, so a first open must land in it rather than on an
+        // empty untitled scene that looks like nothing loaded. Open it if it is there, build it if
+        // it is not, and make sure the build list points at it either way.
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath) != null)
+        {
+            EnsureInBuildSettings();
+            var active = EditorSceneManager.GetActiveScene();
+            if (string.IsNullOrEmpty(active.path))
+            {
+                EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+                Debug.Log("[koshk] opened " + ScenePath + " — press Play.");
+            }
+            return;
+        }
         Build();
+    }
+
+    /// <summary>The scene has to be in the build list or a build ships with no scene at all.</summary>
+    static void EnsureInBuildSettings()
+    {
+        var scenes = EditorBuildSettings.scenes;
+        for (int i = 0; i < scenes.Length; i++)
+            if (scenes[i].path == ScenePath) return;
+        var list = new EditorBuildSettingsScene[scenes.Length + 1];
+        list[0] = new EditorBuildSettingsScene(ScenePath, true);
+        for (int i = 0; i < scenes.Length; i++) list[i + 1] = scenes[i];
+        EditorBuildSettings.scenes = list;
+        Debug.Log("[koshk] added " + ScenePath + " to the build settings.");
     }
 
     /// <summary>Rebuilds the demo scene by hand, from the Koshk menu, if it was deleted.</summary>
@@ -75,7 +102,7 @@ static class KioskSceneSetup
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene, ScenePath);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        EnsureInBuildSettings();
         AssetDatabase.Refresh();
         Debug.Log("[koshk] demo scene created at " + ScenePath + " — press Play.");
     }

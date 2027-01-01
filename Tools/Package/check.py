@@ -54,13 +54,24 @@ for meta in sorted(ASSETS.rglob("*.meta")):
         fail(f"orphaned .meta: {meta.relative_to(ROOT).as_posix()}")
 
 # 3: reference integrity
+# Three kinds of guid are not in Assets and never will be: Unity's own built-in resources (the
+# default skybox and spot cookie, both all-zero guids with a marker digit), and the URP package's
+# scripts that a camera and a light carry (UniversalAdditionalCameraData and AdditionalLightData).
+# Those come from the editor and the package, so a repo that references them is correct; a guid
+# that is in neither the repo nor this list is a dangling reference and still fails.
+BUILTIN_GUIDS = {
+    "0000000000000000f000000000000000",   # Unity default resources: skybox material
+    "0000000000000000e000000000000000",   # Unity default resources: spot cookie
+    "a79441f348de89743a2939f4d699eac1",   # URP UniversalAdditionalCameraData
+    "474bcb49853aa07438625e644c072ee6",   # URP UniversalAdditionalLightData
+}
 refs = 0
 for path in sorted(ASSETS.rglob("*")):
     if path.suffix.lower() not in (".asset", ".unity", ".prefab", ".mat", ".controller", ".mask"):
         continue
     for g in REF_RE.findall(path.read_text(errors="replace")):
         refs += 1
-        if g not in guids:
+        if g not in guids and g not in BUILTIN_GUIDS:
             fail(f"{path.relative_to(ROOT).as_posix()} references unknown guid {g}")
 
 # 4: manifest

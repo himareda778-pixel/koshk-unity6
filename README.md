@@ -6,9 +6,9 @@
 
 - **Unity 6000.7.1f1** بالظبط. النسخة متثبتة في `ProjectSettings/ProjectVersion.txt`، و لو فتحت المشروع بنسخة أقدم Unity هيرفض أو هيعمل ترقية.
 - الحزم متثبتة في `Packages/manifest.json` و مش هتتغير لوحدها:
-  - `com.unity.render-pipelines.universal` **17.6.0**
-  - `com.unity.render-pipelines.core` **17.6.0**
-  - `com.unity.shadergraph` **17.6.0**
+  - `com.unity.render-pipelines.universal` **17.7.0**
+  - `com.unity.render-pipelines.core` **17.7.0**
+  - `com.unity.shadergraph` **17.7.0**
   - `com.unity.ugui` **2.0.0** (و معاها TextMeshPro)
 - مفيش حزمة خارجية مطلوبة، و مفيش ملفات محتاجة تنزيل يدوي.
 
@@ -17,11 +17,10 @@
 1. Unity Hub → **Add** → **Add project from disk** → اختار مجلد المشروع (اللي فيه `Assets` و `ProjectSettings`).
 2. اتأكد إن النسخة المختارة **6000.7.1f1**، و اضغط فتح.
 3. استنى أول فتح يخلص. الـPackage Manager هينزّل URP و التبعية بتاعتها مرة واحدة.
-4. أول فتح بيجهّز حاجتين لوحده، و بيسجّل سطرين في الـConsole:
-   - `[koshk] created Assets/Settings/KioskURP.asset` — ملف الـURP و الـRenderer بتاعه، و بيتربط في Graphics settings و في كل quality level، و بيحوّل الـColor Space لـLinear و الـInput Handling لـInput Manager.
-   - `[koshk] demo scene created at Assets/Scenes/Kiosk.unity` — المشهد نفسه: كاميرا على رؤية اللاعب، و الكشك بالـcomponents بتاعته، و شمس.
+4. المشهد جاهز في المشروع: `Assets/Scenes/Kiosk.unity`، و مسجّل في Build Settings. أول فتح بيفتحه لوحده و بيسجّل `[koshk] opened Assets/Scenes/Kiosk.unity — press Play.`
+5. برضه أول فتح بيجهّز حاجة تانية لوحده: ملف الـURP. هتلاقي في الـConsole السطر `[koshk] created Assets/Settings/KioskURP.asset` — الملف بيتعمل بالـAPI بتاع المحرر، و بيتربط في Graphics settings و في كل quality level، و بيحوّل الـColor Space لـLinear و الـInput Handling لـInput Manager.
 
-مفيش ملف `.unity` مكتوب بالإيد في الريبو، و مفيش ملف URP جاهز: الاتنين بيتبنوا من الـAPI بتاع المحرر نفسه، عشان ملف مكتوب بالإيد فيه GUID غلط هو أسرع طريقة إن المشروع ما يفتحش.
+ملف الـURP مش موجود في الريبو عن قصد: بيتعمل من الـAPI بتاع المحرر، عشان ملف مكتوب بالإيد فيه GUID غلط هو أسرع طريقة إن المشروع ما يفتحش. المشهد نفسه موجود في الريبو، بس مبني من نفس قالب المشهد اللي جوه المحرر (Tools/Package/make_scene.py) عشان الـsettings blocks و الـcomponents تبقى بتاعة نفس النسخة.
 
 ## 3. شغّل
 
@@ -60,7 +59,7 @@
 
 ```
 [kiosk] ===== self test =====
-[kiosk] unity 6000.7.1f1  ·  urp 17.6.0  ·  1280x720  ·  0 quality level
+[kiosk] unity 6000.7.1f1  ·  urp 17.7.0  ·  1280x720  ·  0 quality level
 [kiosk] parts 138  ·  triangles 53418  ·  materials 61
 [kiosk] material kiosk-wood#...  rgb(115,84,51)
 [kiosk] arabic sprites 28  ·  atlas 2048x1274
